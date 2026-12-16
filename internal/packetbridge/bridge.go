@@ -41,6 +41,9 @@ type uplinkHub struct {
 	key      string
 	guid     string
 	wireless bool
+	linkMu   sync.RWMutex // protects link replacement against guest sends and new attachments
+	index    int
+	network  string
 	hostMAC  net.HardwareAddr
 	capture  *capture
 	host     *hostLink
@@ -138,6 +141,7 @@ func acquireHub(guid string, index int, wirelessOverride *bool) (*uplinkHub, err
 		key:      key,
 		guid:     guid,
 		wireless: wireless,
+		index:    index,
 		hostMAC:  append(net.HardwareAddr(nil), iface.HardwareAddr...),
 		capture:  cap,
 		host:     newHostLink(iface.Interface),
@@ -230,14 +234,16 @@ func (h *uplinkHub) snapshotBridges() []*Bridge {
 
 func (h *uplinkHub) receive() {
 	defer h.wg.Done()
+	var checked int64
 	for {
 		if h.ctx.Err() != nil {
 			return
 		}
-		if err := h.capture.wait(h.ctx); err != nil {
-			if h.ctx.Err() != nil {
+		if err := h.capture.wait(h.ctx); err != nil || h.linkChanged(&checked) {
+			if !h.recoverLink() {
 				return
 			}
+			continue
 		}
 		for {
 			if h.ctx.Err() != nil {
@@ -245,12 +251,9 @@ func (h *uplinkHub) receive() {
 			}
 			frame, err := h.capture.read()
 			if err != nil {
-				select {
-				case <-h.ctx.Done():
+				if !h.recoverLink() {
 					return
-				case <-time.After(time.Second):
 				}
-				_ = h.capture.reopen()
 				break
 			}
 			if frame == nil {
@@ -354,6 +357,7 @@ func Open(cfg Config) (*Bridge, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	hub.linkMu.RLock()
 	b := &Bridge{
 		cfg:        cfg,
 		translator: newTranslator(guest, hub.hostMAC, hub.wireless),
@@ -364,6 +368,7 @@ func Open(cfg Config) (*Bridge, error) {
 		sendCh:     make(chan []byte, bridgeSendQueueSize),
 	}
 	attachBridge(hub, b)
+	hub.linkMu.RUnlock()
 	b.wg.Add(2)
 	go b.accept()
 	go b.writeGuest()
@@ -487,24 +492,26 @@ func (b *Bridge) readGuest(conn net.Conn) {
 		if _, err := io.ReadFull(br, frame); err != nil {
 			return
 		}
-		if b.translator == nil || !bytes.Equal(frame[6:12], b.translator.guest) {
-			continue
-		}
-		b.translator.learnGuest(frame)
-		if b.hub != nil && b.hub.forwardLocal(b, frame) {
-			continue
-		}
-		if b.hub != nil && b.hub.forwardHost(b, frame) {
-			continue
-		}
-		packet, ok := b.translator.outbound(frame)
-		if !ok {
-			continue
-		}
-		if b.hub != nil && b.hub.capture != nil {
-			if err := b.hub.capture.write(packet); err == nil {
-				b.sent.Add(1)
-			}
+		b.sendGuestFrame(frame)
+	}
+}
+
+func (b *Bridge) sendGuestFrame(frame []byte) {
+	if b.hub == nil {
+		return
+	}
+	b.hub.linkMu.RLock()
+	defer b.hub.linkMu.RUnlock()
+	if b.translator == nil || !bytes.Equal(frame[6:12], b.translator.guest) {
+		return
+	}
+	b.translator.learnGuest(frame)
+	if b.hub.forwardLocal(b, frame) || b.hub.forwardHost(b, frame) {
+		return
+	}
+	if packet, ok := b.translator.outbound(frame); ok && b.hub.capture != nil {
+		if err := b.hub.capture.write(packet); err == nil {
+			b.sent.Add(1)
 		}
 	}
 }

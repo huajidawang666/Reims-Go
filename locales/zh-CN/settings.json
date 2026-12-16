@@ -1,4 +1,6 @@
 {
+  "bridgeWired": "有线桥接",
+  "bridgeWireless": "Wi-Fi 桥接",
   "touchpadDetected": "宿主触控板",
   "touchpadHint": "根据 HID 信息识别。独立应用窗口接收 Windows 纵横滚动，无法区分鼠标和触控板事件。",
   "usbTitle": "USB 设备",

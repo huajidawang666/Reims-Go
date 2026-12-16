@@ -38,6 +38,7 @@
   "network.err.switch_unchanged": "The network switch failed; the VM configuration is unchanged",
   "network.err.switch_rolled_back": "The network switch failed; the original configuration and forwarding channel were restored",
   "network.err.physical_uplink_select": "Select a connected physical uplink adapter",
+  "network.err.stream_unavailable": "Could not verify QEMU stream networking. Update the runtime or select NAT manually.",
   "network.err.packet_pending": "Per-VM uplink configuration is incomplete. Shut down the VM and apply its network settings or choose Check and repair",
   "network.err.mac_invalid": "The VM network adapter identity is invalid",
   "network.err.adapter_missing": "The uplink adapter is missing or has no Ethernet address",

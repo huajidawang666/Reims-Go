@@ -38,6 +38,7 @@
   "network.err.switch_unchanged": "网络切换失败，虚拟机配置保持原值",
   "network.err.switch_rolled_back": "网络切换失败，已恢复原配置和转发通道",
   "network.err.physical_uplink_select": "选择一张已连接的物理出口网卡",
+  "network.err.stream_unavailable": "无法确认运行时支持 QEMU stream 桥接。请更新运行时或手动选择 NAT。",
   "network.err.packet_pending": "独立出口配置尚未完成，关机后应用网络或检查并修复",
   "network.err.mac_invalid": "虚拟机网卡身份无效",
   "network.err.adapter_missing": "出口网卡已消失或没有以太网地址",

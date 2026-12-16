@@ -186,6 +186,8 @@ export type I18nKey =
   | "bridgeStopFirst"
   | "bridgeUplink"
   | "bridgeUplinkHint"
+  | "bridgeWired"
+  | "bridgeWireless"
   | "brokenHint"
   | "cancel"
   | "cancelCreate"
