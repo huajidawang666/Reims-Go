@@ -315,6 +315,7 @@ func (s *Server) unregisterVMLocked(key string) {
 		vm.dropShares.clear()
 	}
 	s.dropScrollRelayLocked(key)
+	s.dropTouchRelayLocked(key)
 	delete(s.vms, key)
 	delete(s.davCache, key)
 	for davKey := range s.davCache {
