@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["OpenAI Codex"],
+  "zh": "Windows 独立应用窗口支持水平滚动，分别累积两轴滚轮增量。在支持 reims-scroll-v1 的运行时上可发送细粒度滚动。刷新 USB 设备时可查看识别到的触控板类型。",
+  "en": "Windows app windows support horizontal scrolling and independent wheel accumulation per axis. Runtimes with reims-scroll-v1 can receive fine deltas. Refresh USB devices to see detected touchpad types."
+}

@@ -1349,6 +1349,8 @@ export type I18nKey =
   | "toastSuspended"
   | "toastTyped"
   | "toggleFullscreen"
+  | "touchpadDetected"
+  | "touchpadHint"
   | "troubleshootAslrDesc"
   | "troubleshootAslrTitle"
   | "troubleshootCompatSection"

@@ -714,6 +714,10 @@ export function WriteSSHConfig(arg1, arg2, arg3) {
   return window['go']['app']['App']['WriteSSHConfig'](arg1, arg2, arg3);
 }
 
+export function HostTouchpads() {
+  return window['go']['app']['App']['HostTouchpads']();
+}
+
 export function USBDevices(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['app']['App']['USBDevices'](arg1, arg2, arg3, arg4, arg5, arg6);
 }

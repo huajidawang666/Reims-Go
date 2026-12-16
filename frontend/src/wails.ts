@@ -151,6 +151,7 @@ export const api = {
   ExportDiagnostics: boundGo.ExportDiagnostics as (driverID: string, name: string) => Promise<DiagnosticsExportResult>,
   GetVMNetworkSettings: boundGo.GetVMNetworkSettings as (name: string) => Promise<VMNetworkSettings>,
   GetVMNetworkPlan: boundGo.GetVMNetworkPlan as (name: string, mode: string, uplink: string) => Promise<VMNetworkPlan>,
+	HostTouchpads: boundGo.HostTouchpads,
 	USBDevices: boundGo.USBDevices,
 	ListNetworkAdapters: boundGo.ListNetworkAdapters as () => Promise<VMNetworkSettings['adapters']>,
   ApplyARMNetwork: boundGo.ApplyARMNetwork,

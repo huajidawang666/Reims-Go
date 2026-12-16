@@ -1,4 +1,6 @@
 {
+  "touchpadDetected": "Host touchpads",
+  "touchpadHint": "Identified by HID information. App windows receive Windows scrolling on both axes without distinguishing mouse and touchpad events.",
   "usbTitle": "USB devices",
   "usbAttach": "Attach to VM",
   "usbRelease": "Release from VM",

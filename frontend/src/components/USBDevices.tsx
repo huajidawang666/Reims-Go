@@ -13,6 +13,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
   const [pending, setPending] = useState<Device | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [pads, setPads] = useState<string[]>([])
 
   async function refresh(device?: Device) {
     if (busy) return
@@ -21,7 +22,12 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     setFailed(false)
     try {
       if (device) await api.USBDevices(driverID, name, device.status, device.id, device.token, true)
-      setRows(await api.USBDevices(driverID, name, 'list', '', '', false))
+      const [devices, detected] = await Promise.all([
+        api.USBDevices(driverID, name, 'list', '', '', false),
+        api.HostTouchpads().catch(() => []),
+      ])
+      setRows(devices)
+      setPads(detected ?? [])
     } catch {
       setRows(null)
       setFailed(true)
@@ -34,6 +40,8 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     <SetRow title={t(locale, 'usbTitle')}
       desc={failed ? t(locale, 'usbError') : rows?.length === 0 ? t(locale, 'usbEmpty') : undefined}
       control={<Button disabled={busy} onClick={() => refresh()}>{t(locale, 'refresh')}</Button>} />
+    {rows && pads.length > 0 && <SetRow title={t(locale, 'touchpadDetected')} desc={t(locale, 'touchpadHint')}
+      control={<span>{pads.join(' · ')}</span>} />}
     {rows?.map(d => {
       const enabled = d.status === 'attach' || d.status === 'release'
       const warning = d.kind === 'storage' ? 'usbDiskWarn' : 'usbWarn'

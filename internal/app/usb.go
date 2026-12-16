@@ -11,6 +11,10 @@ import (
 	"github.com/Nwflower/reims-go/internal/host"
 )
 
+func (a *App) HostTouchpads() ([]string, error) {
+	return host.Touchpads()
+}
+
 // USBDevices takes no caller-provided path, QOM id or device class.
 func (a *App) USBDevices(driverID, name, action, instance, token string, confirmed bool) ([]map[string]string, error) {
 	devices, err := host.USBDevices()
