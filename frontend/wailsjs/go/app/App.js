@@ -30,8 +30,8 @@ export function AttachInstaller(arg1, arg2) {
   return window['go']['app']['App']['AttachInstaller'](arg1, arg2);
 }
 
-export function AttachUSBDevice(arg1, arg2, arg3, arg4) {
-  return window['go']['app']['App']['AttachUSBDevice'](arg1, arg2, arg3, arg4);
+export function AttachUSBDevice(arg1, arg2, arg3) {
+  return window['go']['app']['App']['AttachUSBDevice'](arg1, arg2, arg3);
 }
 
 export function BrowsePluginMarket(arg1, arg2, arg3, arg4) {
@@ -482,8 +482,8 @@ export function RefreshHost() {
   return window['go']['app']['App']['RefreshHost']();
 }
 
-export function ReleaseUSBDevice(arg1, arg2, arg3, arg4) {
-  return window['go']['app']['App']['ReleaseUSBDevice'](arg1, arg2, arg3, arg4);
+export function ReleaseUSBDevice(arg1, arg2, arg3) {
+  return window['go']['app']['App']['ReleaseUSBDevice'](arg1, arg2, arg3);
 }
 
 export function RemovePlugin(arg1, arg2) {

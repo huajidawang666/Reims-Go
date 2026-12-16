@@ -7,9 +7,9 @@ import { SetGroup, SetRow } from '../ui/settings'
 import { api } from '../wails'
 
 // Why a row's button is disabled; anything unlisted is a generic block.
-const BLOCK_REASONS: Partial<Record<USBDeviceRow['status'], 'usbUnavailable' | 'usbBusy' | 'usbLastInput' | 'usbMounted'>> = {
+const BLOCK_REASONS: Partial<Record<USBDeviceRow['status'], 'usbUnavailable' | 'usbUnopenable' | 'usbLastInput' | 'usbMounted'>> = {
   unsupported: 'usbUnavailable',
-  busy: 'usbBusy',
+  unopenable: 'usbUnopenable',
   lastInput: 'usbLastInput',
   mounted: 'usbMounted',
 }
@@ -19,6 +19,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
   const [pending, setPending] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [unlisted, setUnlisted] = useState('')
   const [pads, setPads] = useState<string[]>([])
 
   async function refresh(device?: USBDeviceRow) {
@@ -27,10 +28,11 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     setPending(null)
     setFailed(false)
     try {
-      if (device?.status === 'attach') await api.AttachUSBDevice(driverID, name, device.id, device.token)
-      else if (device?.status === 'release') await api.ReleaseUSBDevice(driverID, name, device.id, device.token)
+      if (device?.status === 'attach') await api.AttachUSBDevice(driverID, name, device.id)
+      else if (device?.status === 'release') await api.ReleaseUSBDevice(driverID, name, device.id)
       const list = await api.ListUSBDevices(driverID, name)
       setRows(list.devices ?? [])
+      setUnlisted(list.unlisted)
       setPads(list.touchpads ?? [])
     } catch (err) {
       console.warn('[usb] request failed:', err)
@@ -47,9 +49,10 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     return d.status === 'attach' || d.kind === 'storage'
   }
 
+  const empty = rows?.length === 0 ? unlisted || t(locale, 'usbEmpty') : undefined
   return <SetGroup>
     <SetRow title={t(locale, 'usbTitle')}
-      desc={failed ? t(locale, 'usbError') : rows?.length === 0 ? t(locale, 'usbEmpty') : undefined}
+      desc={failed ? t(locale, 'usbError') : empty ?? (rows ? t(locale, 'usbPersist') : undefined)}
       control={<Button disabled={busy} onClick={() => refresh()}>{t(locale, 'refresh')}</Button>} />
     {rows && pads.length > 0 && <SetRow title={t(locale, 'touchpadDetected')} desc={t(locale, 'touchpadHint')}
       control={<span>{pads.join(' · ')}</span>} />}
@@ -60,7 +63,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
       const reason = BLOCK_REASONS[d.status] ?? 'usbBlocked'
       const note = enabled ? confirming ? t(locale, warning) : '' : t(locale, reason)
       return <SetRow key={d.id} title={d.name || d.model}
-        desc={[d.model, d.class, d.serial, d.port, note].filter(Boolean).join(' · ')}
+        desc={[d.model, d.port, note].filter(Boolean).join(' · ')}
         control={<>
           {confirming && <Button onClick={() => setPending(null)}>{t(locale, 'cancel')}</Button>}
           <Button disabled={busy || !enabled}

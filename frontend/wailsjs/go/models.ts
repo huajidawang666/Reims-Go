@@ -656,12 +656,9 @@ export namespace app {
 	    id: string;
 	    name: string;
 	    model: string;
-	    class: string;
-	    serial: string;
 	    port: string;
 	    kind: string;
 	    status: string;
-	    token: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new USBDeviceRow(source);
@@ -672,16 +669,14 @@ export namespace app {
 	        this.id = source["id"];
 	        this.name = source["name"];
 	        this.model = source["model"];
-	        this.class = source["class"];
-	        this.serial = source["serial"];
 	        this.port = source["port"];
 	        this.kind = source["kind"];
 	        this.status = source["status"];
-	        this.token = source["token"];
 	    }
 	}
 	export class USBDeviceList {
 	    supported: boolean;
+	    unlisted: string;
 	    devices: USBDeviceRow[];
 	    touchpads: string[];
 	
@@ -692,6 +687,7 @@ export namespace app {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.supported = source["supported"];
+	        this.unlisted = source["unlisted"];
 	        this.devices = this.convertValues(source["devices"], USBDeviceRow);
 	        this.touchpads = source["touchpads"];
 	    }

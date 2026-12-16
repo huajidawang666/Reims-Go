@@ -29,7 +29,7 @@ export function AttachGuestTools(arg1:string):Promise<void>;
 
 export function AttachInstaller(arg1:string,arg2:string):Promise<string>;
 
-export function AttachUSBDevice(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+export function AttachUSBDevice(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function BrowsePluginMarket(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<market.MarketBrowseResult>;
 
@@ -255,7 +255,7 @@ export function ReadVMLogs(arg1:string,arg2:string,arg3:boolean):Promise<string>
 
 export function RefreshHost():Promise<void>;
 
-export function ReleaseUSBDevice(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+export function ReleaseUSBDevice(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function RemovePlugin(arg1:string,arg2:boolean):Promise<void>;
 

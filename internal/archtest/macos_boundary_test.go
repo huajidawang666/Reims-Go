@@ -37,6 +37,7 @@ var macosSourceFiles = map[string][]string{
 		"internal/app/macos_client.go",
 		"internal/app/macos_detail.go",
 		"internal/app/macos_settings.go",
+		"internal/app/macos_usb.go",
 		"internal/app/opencore_flow.go",
 		"internal/app/plugins_flow.go",
 	},
