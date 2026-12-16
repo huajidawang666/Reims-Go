@@ -335,7 +335,7 @@ export interface LogEntry {
 }
 
 // USB passthrough panel (internal/app/usb.go). Go nil slices arrive as null.
-type USBDeviceStatus = 'attach' | 'release' | 'busy' | 'blocked' | 'unsupported'
+type USBDeviceStatus = 'attach' | 'release' | 'busy' | 'blocked' | 'unsupported' | 'lastInput' | 'mounted'
 export interface USBDeviceRow {
   id: string
   name: string

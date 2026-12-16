@@ -1,7 +1,9 @@
 {
   "group": "new",
   "order": 0,
-  "authors": ["huajidawang666"],
-  "zh": "Windows 上可在运行中虚拟机的设置中查看 USB 设备。连接和释放需要运行时支持 usb-host-win32-v1，存储卷和备用输入设备须通过安全检查。",
-  "en": "Inspect Windows USB devices in settings for a running VM. Attach and release require usb-host-win32-v1 and safety checks for storage volumes and spare input devices."
+  "authors": [
+    "huajidawang666"
+  ],
+  "zh": "Windows 上可在运行中虚拟机的设置中查看 USB 设备，并把 U 盘、移动硬盘、键鼠、USB 无线网卡或蓝牙适配器透传给虚拟机；多接口设备（如带多媒体键的键盘）按接口类型识别。透传前会检查该设备是否为宿主唯一的键盘或指针设备、驱动器卷是否仍在 Windows 中挂载。连接和释放需要运行时支持 usb-host-win32-v1，旧运行时下仅可查看。",
+  "en": "Inspect Windows USB devices in a running VM's settings and pass USB drives, keyboards, mice, USB Wi-Fi or Bluetooth adapters through to the VM. Multi-interface devices, such as keyboards with media keys, are classified by their interfaces. Passthrough is refused for the host's only keyboard or pointing device and for drives with volumes still mounted in Windows. Attach and release require a runtime with usb-host-win32-v1; older runtimes can only list devices."
 }

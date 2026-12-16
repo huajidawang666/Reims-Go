@@ -8,6 +8,8 @@
   "usbRelease": "从虚拟机释放",
   "usbUnavailable": "需要运行中的虚拟机和支持 usb-host-win32-v1 的运行时。",
   "usbBlocked": "设备不支持或安全检查未通过。请先卸载存储卷并确保宿主有备用键鼠。",
+  "usbLastInput": "这是宿主唯一的键盘或指针设备，请先连接其他输入设备再透传。",
+  "usbMounted": "该驱动器的卷仍在 Windows 中挂载，请先弹出。",
   "usbBusy": "设备已占用或正在释放，请刷新。",
   "usbError": "操作失败，请检查设备状态并刷新。",
   "usbEmpty": "未发现 USB 设备。",

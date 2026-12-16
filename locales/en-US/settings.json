@@ -8,6 +8,8 @@
   "usbRelease": "Release from VM",
   "usbUnavailable": "Requires a running VM and a runtime with usb-host-win32-v1.",
   "usbBlocked": "Unsupported or unsafe. Unmount storage volumes and ensure spare host input devices are available.",
+  "usbLastInput": "This is the host's only keyboard or pointing device. Connect another one before passing it through.",
+  "usbMounted": "A volume on this drive is mounted in Windows. Eject it first.",
   "usbBusy": "Busy or releasing. Refresh to check again.",
   "usbError": "Operation failed. Check device status and refresh.",
   "usbEmpty": "No USB devices found.",

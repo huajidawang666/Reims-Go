@@ -1405,6 +1405,8 @@ export type I18nKey =
   | "usbDiskWarn"
   | "usbEmpty"
   | "usbError"
+  | "usbLastInput"
+  | "usbMounted"
   | "usbRelease"
   | "usbTitle"
   | "usbUnavailable"

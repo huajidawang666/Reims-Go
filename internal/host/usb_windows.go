@@ -40,7 +40,11 @@ func USBDevices() ([]USBDevice, error) {
 		size := uint32(4)
 		rc, _, _ := usbProperty.Call(uintptr(node), 16, uintptr(unsafe.Pointer(&typ)), uintptr(unsafe.Pointer(&caps)), uintptr(unsafe.Pointer(&size)), 0)
 		unique := rc == 0 && typ == windows.REG_DWORD && caps&0x10 != 0
-		if d, ok := usbDevice(id, node.text(8), node.text(5), name, port, unique); ok {
+		var ifaces []usbInterface
+		for _, child := range node.children() {
+			ifaces = append(ifaces, usbInterface{Class: child.text(8), Service: child.text(5)})
+		}
+		if d, ok := usbDevice(id, node.text(8), node.text(5), name, port, unique, ifaces); ok {
 			devices = append(devices, d)
 		}
 	}
@@ -48,11 +52,14 @@ func USBDevices() ([]USBDevice, error) {
 }
 
 func presentDeviceIDs(bus string) ([]string, error) {
-	filter, err := windows.UTF16PtrFromString(bus)
+	return deviceIDs(bus, 0x101) // CM_GETIDLIST_FILTER_ENUMERATOR | PRESENT
+}
+
+func deviceIDs(filterText string, flags uintptr) ([]string, error) {
+	filter, err := windows.UTF16PtrFromString(filterText)
 	if err != nil {
 		return nil, err
 	}
-	const flags = 0x101 // ENUMERATOR | PRESENT
 	for range 3 {
 		var size uint32
 		rc, _, _ := usbListSize.Call(uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(filter)), flags)

@@ -6,6 +6,14 @@ import { Button } from '../ui/controls'
 import { SetGroup, SetRow } from '../ui/settings'
 import { api } from '../wails'
 
+// Why a row's button is disabled; anything unlisted is a generic block.
+const BLOCK_REASONS: Partial<Record<USBDeviceRow['status'], 'usbUnavailable' | 'usbBusy' | 'usbLastInput' | 'usbMounted'>> = {
+  unsupported: 'usbUnavailable',
+  busy: 'usbBusy',
+  lastInput: 'usbLastInput',
+  mounted: 'usbMounted',
+}
+
 export function USBDevices({ driverID, name, locale }: { driverID: string; name: string; locale: Locale }) {
   const [rows, setRows] = useState<USBDeviceRow[] | null>(null)
   const [pending, setPending] = useState<string | null>(null)
@@ -49,7 +57,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
       const enabled = d.status === 'attach' || d.status === 'release'
       const confirming = pending === d.id
       const warning = d.kind === 'storage' ? 'usbDiskWarn' : 'usbWarn'
-      const reason = d.status === 'unsupported' ? 'usbUnavailable' : d.status === 'busy' ? 'usbBusy' : 'usbBlocked'
+      const reason = BLOCK_REASONS[d.status] ?? 'usbBlocked'
       const note = enabled ? confirming ? t(locale, warning) : '' : t(locale, reason)
       return <SetRow key={d.id} title={d.name || d.model}
         desc={[d.model, d.class, d.serial, d.port, note].filter(Boolean).join(' · ')}

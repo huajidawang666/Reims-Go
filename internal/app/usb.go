@@ -12,7 +12,8 @@ import (
 )
 
 // USBDeviceRow is one host USB device as seen from a running VM.
-// Status is attach, release, busy, blocked or unsupported.
+// Status is attach, release, busy, blocked, unsupported, lastInput (it holds
+// the host's only keyboard or pointer) or mounted (a Windows volume is open).
 type USBDeviceRow struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -65,8 +66,32 @@ func (a *App) ListUSBDevices(driverID, name string) (USBDeviceList, error) {
 		cancel()
 		ready = err == nil
 	}
+	rows := usbRows(devices, claims, ready)
+	for i := range rows {
+		if rows[i].Status == "attach" {
+			if reason := hostUSBHazard(rows[i].ID, rows[i].Kind); reason != "" {
+				rows[i].Status = reason
+			}
+		}
+	}
 	pads, _ := host.Touchpads()
-	return USBDeviceList{Supported: ready, Devices: usbRows(devices, claims, ready), Touchpads: pads}, nil
+	return USBDeviceList{Supported: ready, Devices: rows, Touchpads: pads}, nil
+}
+
+// hostUSBHazard runs the host-side checks that do not depend on the runtime.
+// Errors fail closed.
+func hostUSBHazard(instance, kind string) string {
+	switch kind {
+	case "input":
+		if spare, err := host.SpareInput(instance); err != nil || !spare {
+			return "lastInput"
+		}
+	case "storage":
+		if mounted, err := host.USBStorageMounted(instance); err != nil || mounted {
+			return "mounted"
+		}
+	}
+	return ""
 }
 
 // AttachUSBDevice hands a host device to the VM. The token is the runtime's
@@ -98,6 +123,13 @@ func (a *App) usbAction(driverID, name, action, instance, token string) error {
 		}
 		if kind == "" {
 			return errUSBUnavailable
+		}
+		// Re-check right before the claim: state may have changed since the list.
+		switch hostUSBHazard(instance, kind) {
+		case "lastInput":
+			return errors.New("passing this device through would leave the host without a keyboard or pointer")
+		case "mounted":
+			return errors.New("eject this drive in Windows before passing it through")
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
