@@ -713,3 +713,7 @@ export function ValidateSet(arg1) {
 export function WriteSSHConfig(arg1, arg2, arg3) {
   return window['go']['app']['App']['WriteSSHConfig'](arg1, arg2, arg3);
 }
+
+export function USBDevices(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['app']['App']['USBDevices'](arg1, arg2, arg3, arg4, arg5, arg6);
+}

@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["OpenAI Codex"],
+  "zh": "Windows 上可在运行中虚拟机的设置中查看 USB 设备。连接和释放需要运行时支持 usb-host-win32-v1，存储卷和备用输入设备须通过安全检查。",
+  "en": "Inspect Windows USB devices in settings for a running VM. Attach and release require usb-host-win32-v1 and safety checks for storage volumes and spare input devices."
+}

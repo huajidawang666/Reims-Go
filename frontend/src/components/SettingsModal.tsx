@@ -1,3 +1,4 @@
+import { USBDevices } from './USBDevices'
 import { CircleAlert, Cpu, HardDrive, Info, Keyboard, LucideIcon, Monitor, Wrench } from 'lucide-react'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../i18n/domains/settings.gen'
@@ -376,6 +377,7 @@ export const SettingsModal: React.FC<Props> = ({
 
   const general = (
     <>
+      {running && host.os === 'windows' && <USBDevices key={vmIdentity} driverID={driverID} name={detail.name} locale={locale} />}
       <SetGroup title={tr('groupMacOS')}>
         <SetRow
           {...rowProps('guest_lang')}

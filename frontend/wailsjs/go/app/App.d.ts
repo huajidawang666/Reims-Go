@@ -370,3 +370,5 @@ export function ValidateCreate(arg1:reims.CreateOpts):Promise<Array<reims.Valida
 export function ValidateSet(arg1:reims.SetOpts):Promise<Array<reims.ValidationIssue>>;
 
 export function WriteSSHConfig(arg1:string,arg2:string,arg3:string):Promise<string>;
+
+export function USBDevices(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<Array<Record<string,string>>>;
