@@ -119,6 +119,7 @@ type registeredVM struct {
 	mountMode            string
 	dropMountDenied      bool
 	sleepActive          bool
+	touchConsumer        bool // the guest can take /v1/touch-stream frames
 	agentVersion         int
 	lastSeen             time.Time
 	windowReportGen      uint64
@@ -383,6 +384,7 @@ func (s *Server) Status(vmName string, maxAge time.Duration) GuestStatus {
 		DropMountDenied:     freshStatus && vm.dropMountDenied,
 		PreventSleep:        vm.preventSleep,
 		SleepActive:         connected && vm.sleepActive,
+		TouchConsumer:       freshStatus && vm.touchConsumer,
 		AgentVersion:        vm.agentVersion,
 		LastSeen:            vm.lastSeen,
 		TimezoneApplied:     timezone,
@@ -538,6 +540,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		TimezoneError       string `json:"timezone_error"`
 		HostDNSActive       *bool  `json:"host_dns_active"`
 		HostDNSConfigStale  bool   `json:"host_dns_config_stale"`
+		TouchConsumer       bool   `json:"touch_consumer"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
@@ -560,6 +563,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		cur.dropMountDenied = req.DropMountDenied
 		cur.sleepActive = req.SleepActive
+		cur.touchConsumer = req.TouchConsumer
 		cur.hostDNSReported = req.HostDNSActive != nil
 		cur.hostDNSActive = cur.hostDNSReported && *req.HostDNSActive
 		cur.hostDNSConfigStale = req.HostDNSConfigStale

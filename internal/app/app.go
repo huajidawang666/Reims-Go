@@ -323,6 +323,7 @@ func (a *App) shutdown(ctx context.Context) {
 
 	// Step 4: Tear down host infrastructure cleanly.
 	a.display.fullscreenHotkey.Close()
+	a.display.touch.close()
 	a.display.aspectLock.Close()
 	a.shutdownPlugins()
 	a.closePacketBridges()

@@ -117,6 +117,7 @@ type displayInputController struct {
 	appWindowGate               sync.Mutex
 	inputShuttingDown           bool
 	fullscreenHotkey            host.FullscreenHotkeyService
+	touch                       touchRelayPump
 	fullscreenSyncMu            sync.Mutex
 	fullscreenTargets           fullscreenHotkeyTargetCache
 	aspectLock                  host.AspectLockService

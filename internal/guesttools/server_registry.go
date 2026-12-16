@@ -51,11 +51,14 @@ type VMConfig struct {
 
 // GuestStatus summarizes live Guest Tools connection and capability state.
 type GuestStatus struct {
-	Connected           bool      `json:"connected"`
-	MountMode           string    `json:"mount_mode,omitempty"` // "webdav" | "sync"
-	DropMountDenied     bool      `json:"drop_mount_denied"`
-	PreventSleep        bool      `json:"prevent_sleep"`
-	SleepActive         bool      `json:"sleep_active"`
+	Connected       bool   `json:"connected"`
+	MountMode       string `json:"mount_mode,omitempty"` // "webdav" | "sync"
+	DropMountDenied bool   `json:"drop_mount_denied"`
+	PreventSleep    bool   `json:"prevent_sleep"`
+	SleepActive     bool   `json:"sleep_active"`
+	// TouchConsumer: the guest runs a touch-frame consumer (the multitouch
+	// driver is loaded), so the host may enable SetTouchRelay.
+	TouchConsumer       bool      `json:"touch_consumer,omitempty"`
 	AgentVersion        int       `json:"agent_version,omitempty"`
 	LastSeen            time.Time `json:"last_seen,omitempty"`
 	TimezoneApplied     string    `json:"timezone_applied,omitempty"`
