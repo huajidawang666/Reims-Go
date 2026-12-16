@@ -395,6 +395,7 @@ func TestBuildToolsDiskImageAndScriptSyntax(t *testing.T) {
 		"Apply-Host-DNS.command":    guestApplyHostDNS,
 		"Disable-Host-DNS.command":  guestDisableHostDNS,
 		"active-window-reporter.js": guestWindowReporter,
+		"scroll-relay.js":           guestScrollRelay,
 	} {
 		got, ok := diskFiles[name]
 		if !ok {

@@ -141,6 +141,8 @@ await_file() {
 }
 stop_window_reporter() { printf 'stopped\n' >> parent-cleanup; }
 sync_window_reporter() { :; }
+stop_scroll_relay() { :; }
+sync_scroll_relay() { :; }
 
 # Model a completed child that still answers kill -0 until wait.
 kill() {

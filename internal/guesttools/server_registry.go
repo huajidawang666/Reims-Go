@@ -310,6 +310,7 @@ func (s *Server) unregisterVMLocked(key string) {
 	if vm := s.vms[key]; vm != nil && vm.dropShares != nil {
 		vm.dropShares.clear()
 	}
+	s.dropScrollRelayLocked(key)
 	delete(s.vms, key)
 	delete(s.davCache, key)
 	for davKey := range s.davCache {

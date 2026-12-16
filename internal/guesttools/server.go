@@ -159,6 +159,8 @@ type Server struct {
 	folderGeneration uint64
 	registrationGen  uint64
 	nextWindowGen    uint64
+	nextScrollGen    uint64
+	scrollRelays     map[string]*scrollRelay
 	dynamicRoutes    map[string]http.HandlerFunc
 	clipboardActive  bool
 	globalClipPolicy ClipboardPolicy
@@ -245,6 +247,8 @@ func (s *Server) Start(preferredPort int) (int, error) {
 	mux.HandleFunc("/v1/ping", s.handlePing)
 	mux.HandleFunc("/v1/config", s.handleConfig)
 	mux.HandleFunc(activeWindowPath, s.handleActiveWindow)
+	mux.HandleFunc(scrollStreamPath, s.handleScrollStream)
+	mux.HandleFunc(scrollStatusPath, s.handleScrollStatus)
 	mux.HandleFunc("/v1/folders", s.handleFolders)
 	mux.HandleFunc("/v1/status", s.handleStatus)
 	mux.HandleFunc("/v1/dns-query", s.handleDNSQuery)
@@ -489,6 +493,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"vm":                       vm.name,
 		"window_report_generation": vm.windowReportGen,
+		"scroll_relay_generation":  s.scrollRelayGeneration(vm.key, vm.token),
 		"prevent_sleep":            vm.preventSleep,
 		"webdav_drop_path":         "/dav-drop/" + vm.name + "/",
 		"host_dns_enabled":         vm.hostDNSEnabled,

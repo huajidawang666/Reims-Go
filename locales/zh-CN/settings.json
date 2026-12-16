@@ -2,7 +2,7 @@
   "bridgeWired": "有线桥接",
   "bridgeWireless": "Wi-Fi 桥接",
   "touchpadDetected": "宿主触控板",
-  "touchpadHint": "根据 HID 信息识别。独立应用窗口接收 Windows 纵横滚动，无法区分鼠标和触控板事件。",
+  "touchpadHint": "根据 HID 信息识别。Guest Tools 24 及以上版本中，独立应用窗口支持纵横两轴平滑滚动；macOS 会请求为 osascript 开启一次辅助功能权限，授权前仍按滚轮格数滚动。",
   "usbTitle": "USB 设备",
   "usbAttach": "连接到虚拟机",
   "usbRelease": "从虚拟机释放",

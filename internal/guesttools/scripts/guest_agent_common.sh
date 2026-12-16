@@ -35,6 +35,10 @@ DROP_EVENTS_PID=""
 CLIPBOARD_PID=""
 WINDOW_REPORTER_PID=""
 window_report_generation=""
+SCROLL_RELAY_PID=""
+scroll_relay_generation=""
+# Ask for Accessibility at most once per agent run.
+scroll_relay_prompted=""
 FILE_SYNC_PID=""
 FILE_SYNC_DONE="$TMP_DIR/file-sync.done"
 __REIMS_TIMEZONE_AGENT__
@@ -46,6 +50,16 @@ stop_window_reporter() {
     fi
     WINDOW_REPORTER_PID=""
     window_report_generation=""
+}
+
+stop_scroll_relay() {
+    if [ -n "${SCROLL_RELAY_PID:-}" ]; then
+        pkill -P "$SCROLL_RELAY_PID" 2>/dev/null || true
+        kill "$SCROLL_RELAY_PID" 2>/dev/null || true
+        wait "$SCROLL_RELAY_PID" 2>/dev/null || true
+    fi
+    SCROLL_RELAY_PID=""
+    scroll_relay_generation=""
 }
 
 cleanup() {
@@ -69,6 +83,7 @@ cleanup() {
         kill "$CLIPBOARD_PID" 2>/dev/null || true
     fi
     stop_window_reporter
+    stop_scroll_relay
     if [ -n "${SHARE_PROBE_PID:-}" ]; then
         kill "$SHARE_PROBE_PID" 2>/dev/null || true
     fi

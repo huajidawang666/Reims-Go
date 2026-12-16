@@ -45,6 +45,9 @@ fi
 if [ -f "$SRC/active-window-reporter.js" ]; then
     cp "$SRC/active-window-reporter.js" "$APP_DIR/active-window-reporter.js"
 fi
+if [ -f "$SRC/scroll-relay.js" ]; then
+    cp "$SRC/scroll-relay.js" "$APP_DIR/scroll-relay.js"
+fi
 chmod 600 "$APP_DIR/config"
 chmod 755 "$APP_DIR/guest-tools.sh"
 [ -e "$HOME/Desktop/ReimsShare" ] || ln -s "$SHARE_SYNC" "$HOME/Desktop/ReimsShare" 2>/dev/null || true

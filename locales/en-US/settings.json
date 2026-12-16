@@ -2,7 +2,7 @@
   "bridgeWired": "Wired bridge",
   "bridgeWireless": "Wi-Fi bridge",
   "touchpadDetected": "Host touchpads",
-  "touchpadHint": "Identified by HID information. App windows receive Windows scrolling on both axes without distinguishing mouse and touchpad events.",
+  "touchpadHint": "Identified by HID information. With Guest Tools 24 or later, app windows scroll smoothly on both axes; macOS asks once to allow Accessibility for osascript. Until it is allowed, scrolling uses wheel steps.",
   "usbTitle": "USB devices",
   "usbAttach": "Attach to VM",
   "usbRelease": "Release from VM",

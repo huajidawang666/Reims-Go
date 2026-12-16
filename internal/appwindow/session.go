@@ -49,6 +49,10 @@ type SessionOptions struct {
 	Console          Console
 	PrepareClipboard func(context.Context) (func(), error)
 	OnClipboardError func(error)
+	// GuestScroll relays a precise scroll in macOS points (positive = up or
+	// left) through Guest Tools. It returns false when the relay cannot take
+	// it, and the event falls back to QMP. Nil disables the relay route.
+	GuestScroll func(dx, dy int) bool
 }
 
 type frameMapping struct {

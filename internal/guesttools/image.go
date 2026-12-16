@@ -34,6 +34,9 @@ var guestDropAgent string
 //go:embed active_window_reporter.js
 var guestWindowReporter []byte
 
+//go:embed scroll_relay.js
+var guestScrollRelay []byte
+
 //go:embed dns-proxy.pl
 var guestDNSProxy []byte
 
@@ -97,12 +100,20 @@ func ToolsProvisionFiles(cfg VMConfig) []ProvisionFile {
 		{Name: "guest-tools.sh", Mode: 0o100755, Data: agentBytes},
 		{Name: "drop-resolve.js", Mode: 0o100755, Data: dropResolveJS},
 	}
-	if len(guestWindowReporter) > 0 {
-		files = append(files, ProvisionFile{
-			Name: "active-window-reporter.js",
-			Mode: 0o100755,
-			Data: bytes.ReplaceAll(guestWindowReporter, []byte("\r\n"), []byte("\n")),
-		})
+	for _, script := range []struct {
+		name string
+		data []byte
+	}{
+		{"active-window-reporter.js", guestWindowReporter},
+		{"scroll-relay.js", guestScrollRelay},
+	} {
+		if len(script.data) > 0 {
+			files = append(files, ProvisionFile{
+				Name: script.name,
+				Mode: 0o100755,
+				Data: bytes.ReplaceAll(script.data, []byte("\r\n"), []byte("\n")),
+			})
+		}
 	}
 	return files
 }
@@ -186,6 +197,7 @@ func ToolsDiskFiles(cfg VMConfig) []ToolsDiskFile {
 		{"Apply-Host-DNS.command", guestApplyHostDNS},
 		{"Disable-Host-DNS.command", guestDisableHostDNS},
 		{"active-window-reporter.js", guestWindowReporter},
+		{"scroll-relay.js", guestScrollRelay},
 	} {
 		// The Windows checkout may have CRLF line endings.
 		data := bytes.ReplaceAll(script.data, []byte("\r\n"), []byte("\n"))

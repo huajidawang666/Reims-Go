@@ -1,7 +1,9 @@
 {
   "group": "new",
   "order": 0,
-  "authors": ["huajidawang666"],
-  "zh": "Windows 独立应用窗口支持水平滚动，分别累积两轴滚轮增量。在支持 reims-scroll-v1 的运行时上可发送细粒度滚动。刷新 USB 设备时可查看识别到的触控板类型。",
-  "en": "Windows app windows support horizontal scrolling and independent wheel accumulation per axis. Runtimes with reims-scroll-v1 can receive fine deltas. Refresh USB devices to see detected touchpad types."
+  "authors": [
+    "huajidawang666"
+  ],
+  "zh": "Windows 独立应用窗口支持水平滚动和触控板平滑滚动：Guest Tools 24 起，滚动以连续像素增量和 macOS 滚动阶段注入客体，首次使用时 macOS 会请求辅助功能权限，未授权或旧版 Guest Tools 仍按滚轮格数滚动。运行时支持 reims-scroll-v1 时也可接收细粒度滚动。刷新 USB 设备时可查看识别到的触控板类型（精确式触控板、Apple 触控板）。",
+  "en": "Windows app windows support horizontal scrolling and smooth touchpad scrolling: from Guest Tools 24, scrolling reaches the guest as continuous point deltas with macOS scroll phases. macOS asks for Accessibility on first use; without it, or with older Guest Tools, scrolling uses wheel steps. Runtimes with reims-scroll-v1 can also receive fine deltas. Refresh USB devices to see detected touchpad types (precision touchpad, Apple trackpad)."
 }
