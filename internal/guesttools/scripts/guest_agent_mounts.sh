@@ -388,6 +388,7 @@ apply_host_config() {
     sync_window_reporter "$cfg_json"
     sync_scroll_relay "$cfg_json"
     [ -n "$cfg_json" ] || return 0
+    sync_key_remap "$cfg_json"
     if printf '%s' "$cfg_json" | grep -q '"clipboard_enabled"[[:space:]]*:[[:space:]]*false'; then
         clip_enabled="0"
     else

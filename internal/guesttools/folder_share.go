@@ -30,7 +30,10 @@ const StableWindowReporterAgentVersion = 22
 // ScrollRelayAgentVersion is the first agent that runs scroll-relay.js.
 const ScrollRelayAgentVersion = 24
 
-const CurrentAgentVersion = 24
+// KeyRemapAgentVersion is the first agent that applies key_remap.
+const KeyRemapAgentVersion = 25
+
+const CurrentAgentVersion = 25
 
 type SharedFolderConfig struct {
 	ID         string `json:"id"`

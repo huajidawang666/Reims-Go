@@ -859,6 +859,26 @@ export namespace app {
 		    return a;
 		}
 	}
+	export class VMKeyRemapStatus {
+	    presets: string[];
+	    guest_connected: boolean;
+	    guest_agent_version: number;
+	    required_agent_version: number;
+	    running: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new VMKeyRemapStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.presets = source["presets"];
+	        this.guest_connected = source["guest_connected"];
+	        this.guest_agent_version = source["guest_agent_version"];
+	        this.required_agent_version = source["required_agent_version"];
+	        this.running = source["running"];
+	    }
+	}
 	export class VMNetworkPlan {
 	    npcap_installed: boolean;
 	    running_vms: string[];

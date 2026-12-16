@@ -31,10 +31,13 @@ type VMConfig struct {
 	DriveVolumes        map[string]string    `json:"drive_volumes,omitempty"`
 	SharedFolders       []SharedFolderConfig `json:"shared_folders,omitempty"`
 	GuestTimezone       string               `json:"guest_timezone,omitempty"`
-	ManagementOutPort   int                  `json:"management_out_port,omitempty"`
-	ManagementInPort    int                  `json:"management_in_port,omitempty"`
-	ManagementOutSock   string               `json:"management_out_sock,omitempty"`
-	ManagementInSock    string               `json:"management_in_sock,omitempty"`
+	// KeyRemap lists guest key remap presets (NormalizeKeyRemap). Absent
+	// means none: VMs from before the feature keep default key handling.
+	KeyRemap          []string `json:"key_remap,omitempty"`
+	ManagementOutPort int      `json:"management_out_port,omitempty"`
+	ManagementInPort  int      `json:"management_in_port,omitempty"`
+	ManagementOutSock string   `json:"management_out_sock,omitempty"`
+	ManagementInSock  string   `json:"management_in_sock,omitempty"`
 	// Runtime-only peer verification context for management relay connections (never persisted).
 	VMDir    string `json:"-"`
 	QEMUPath string `json:"-"`
@@ -246,6 +249,7 @@ func (s *Server) RegisterVM(cfg VMConfig) {
 	cur.preventSleep = cfg.PreventSleep
 	cur.hostDNSEnabled = cfg.HostDNSEnabled
 	cur.guestTimezone = cfg.GuestTimezone
+	cur.keyRemap = keyRemapPairs(cfg.KeyRemap)
 	cur.driveSharingEnabled = cfg.DriveSharingEnabled
 	cur.sharedDriveRoots = driveRoots
 	cur.driveVolumeGUIDs = cloneStringMap(cfg.DriveVolumes)

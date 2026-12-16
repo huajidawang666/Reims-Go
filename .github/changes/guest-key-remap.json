@@ -1,0 +1,9 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": [
+    "huajidawang666"
+  ],
+  "zh": "虚拟机设置新增「按键映射」：可选 Alt 作 ⌘（Mac 键位）、Ctrl 作 ⌘（Windows 习惯）、Caps Lock 作 Control 等预设。映射由 Guest Tools 25 在 macOS 内通过 hidutil 完成，宿主不安装键盘钩子，不与 PowerToys 等宿主改键工具冲突，并保留用户在 macOS 中自行设置的映射。默认不映射；此前版本移除的修饰键映射设置不会被恢复。",
+  "en": "VM settings gain Key mapping presets: Alt as ⌘ (Mac layout), Ctrl as ⌘ (Windows habits) and Caps Lock as Control. Guest Tools 25 applies them inside macOS with hidutil, so the host installs no keyboard hook and PowerToys and other host remappers are unaffected; mappings the user set in macOS are kept. Off by default; modifier mappings from before their earlier removal are not revived."
+}

@@ -46,6 +46,7 @@ import {
   StorageSettingsPane,
 } from './vmSettings/StorageInputAdvancedPanes'
 import { useTargetDisplay } from './vmSettings/targetDisplay'
+import { KeyRemapRow, useKeyRemap } from './vmSettings/keyRemap'
 import { GuestTimezoneRow, useGuestTimezone } from './vmSettings/timezone'
 
 type Cat = 'general' | 'compute' | 'display' | 'storage' | 'input' | 'advanced'
@@ -199,6 +200,7 @@ export const SettingsModal: React.FC<Props> = ({
   const plugins = useVMPluginSettings(`${driverID}:${detail.name}`, setErr)
   const disk = useDiskMaintenance({ locale, driverID, vm: detail.name, diskPath: detail.disk, running, stats, onError: setErr, onDiskChanged })
   const timezone = useGuestTimezone(driverID, detail.name, running, cat === 'general')
+  const keyRemap = useKeyRemap(driverID, detail.name, running, cat === 'general')
   const display = useTargetDisplay({
     locale,
     driverID,
@@ -406,6 +408,14 @@ export const SettingsModal: React.FC<Props> = ({
           isBlocked={() => busy || display.isBusy()}
           onToast={onToast}
           onCopy={onCopy}
+        />
+        <KeyRemapRow
+          locale={locale}
+          detail={detail}
+          state={keyRemap}
+          disabled={displayBusy || busy}
+          isBlocked={() => busy || display.isBusy()}
+          onToast={onToast}
         />
       </SetGroup>
       <SetGroup note={!detail.has_opencore ? tr('platformReadonly') : undefined}>

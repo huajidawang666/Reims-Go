@@ -105,6 +105,7 @@ type registeredVM struct {
 	hostDNSReported      bool
 	hostDNSConfigStale   bool
 	guestTimezone        string
+	keyRemap             string // keyRemapPairs encoding served as "key_remap"
 	timezoneApplied      string
 	timezoneHelperReady  bool
 	timezoneError        string
@@ -437,6 +438,7 @@ func (s *Server) authenticateToken(tok string) *registeredVM {
 				preventSleep:        vm.preventSleep,
 				hostDNSEnabled:      vm.hostDNSEnabled,
 				guestTimezone:       vm.guestTimezone,
+				keyRemap:            vm.keyRemap,
 				driveSharingEnabled: vm.driveSharingEnabled,
 				sharedDriveRoots:    cloneStringMap(vm.sharedDriveRoots),
 				driveVolumeGUIDs:    cloneStringMap(vm.driveVolumeGUIDs),
@@ -498,6 +500,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 		"webdav_drop_path":         "/dav-drop/" + vm.name + "/",
 		"host_dns_enabled":         vm.hostDNSEnabled,
 		"timezone":                 effectiveTimezone(vm.guestTimezone),
+		"key_remap":                vm.keyRemap,
 		"webdav_path":              "/dav/" + vm.name + "/",
 		"shared_drives":            enabledDriveLetters(vm),
 		"shared_folders_count":     len(vm.resolvedFolders),
