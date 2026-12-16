@@ -38,22 +38,25 @@ type Config struct {
 
 // uplinkHub 按物理出口共享单一 Npcap 捕获句柄与事件驱动收包协程，避免多台 VM 复制 N 份内核流量。
 type uplinkHub struct {
-	key      string
-	guid     string
-	wireless bool
-	linkMu   sync.RWMutex // protects link replacement against guest sends and new attachments
-	index    int
-	network  string
-	hostMAC  net.HardwareAddr
-	capture  *capture
-	host     *hostLink
-	hostSend chan hostPacket
-	ctx      context.Context
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
-	mu         sync.RWMutex
-	bridges    map[*Bridge]bool
-	bridgeSnap atomic.Pointer[[]*Bridge]
+	key  string
+	guid string
+	// captureGUID is the NPF device actually opened. A Hyper-V external
+	// switch moves it to the vEthernet adapter instead of the physical one.
+	captureGUID string
+	wireless    bool
+	linkMu      sync.RWMutex // protects link replacement against guest sends and new attachments
+	index       int
+	network     string
+	hostMAC     net.HardwareAddr
+	capture     *capture
+	host        *hostLink
+	hostSend    chan hostPacket
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
+	mu          sync.RWMutex
+	bridges     map[*Bridge]bool
+	bridgeSnap  atomic.Pointer[[]*Bridge]
 	// refs 由 hubRegistry 保护，包含正在创建监听端点、尚未挂载的桥接。
 	refs int
 }
@@ -138,18 +141,19 @@ func acquireHub(guid string, index int, wirelessOverride *bool) (*uplinkHub, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	h := &uplinkHub{
-		key:      key,
-		guid:     guid,
-		wireless: wireless,
-		index:    index,
-		hostMAC:  append(net.HardwareAddr(nil), iface.HardwareAddr...),
-		capture:  cap,
-		host:     newHostLink(iface.Interface),
-		hostSend: make(chan hostPacket, bridgeSendQueueSize),
-		ctx:      ctx,
-		cancel:   cancel,
-		bridges:  map[*Bridge]bool{},
-		refs:     1,
+		key:         key,
+		guid:        guid,
+		captureGUID: iface.captureGUID,
+		wireless:    wireless,
+		index:       index,
+		hostMAC:     append(net.HardwareAddr(nil), iface.HardwareAddr...),
+		capture:     cap,
+		host:        newHostLink(iface.Interface),
+		hostSend:    make(chan hostPacket, bridgeSendQueueSize),
+		ctx:         ctx,
+		cancel:      cancel,
+		bridges:     map[*Bridge]bool{},
+		refs:        1,
 	}
 
 	hubRegistry.Lock()

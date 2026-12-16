@@ -30,6 +30,10 @@ export function AttachInstaller(arg1, arg2) {
   return window['go']['app']['App']['AttachInstaller'](arg1, arg2);
 }
 
+export function AttachUSBDevice(arg1, arg2, arg3, arg4) {
+  return window['go']['app']['App']['AttachUSBDevice'](arg1, arg2, arg3, arg4);
+}
+
 export function BrowsePluginMarket(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['BrowsePluginMarket'](arg1, arg2, arg3, arg4);
 }
@@ -374,6 +378,10 @@ export function ListSnapshots(arg1, arg2) {
   return window['go']['app']['App']['ListSnapshots'](arg1, arg2);
 }
 
+export function ListUSBDevices(arg1, arg2) {
+  return window['go']['app']['App']['ListUSBDevices'](arg1, arg2);
+}
+
 export function MigrateDataRoot(arg1) {
   return window['go']['app']['App']['MigrateDataRoot'](arg1);
 }
@@ -472,6 +480,10 @@ export function ReadVMLogs(arg1, arg2, arg3) {
 
 export function RefreshHost() {
   return window['go']['app']['App']['RefreshHost']();
+}
+
+export function ReleaseUSBDevice(arg1, arg2, arg3, arg4) {
+  return window['go']['app']['App']['ReleaseUSBDevice'](arg1, arg2, arg3, arg4);
 }
 
 export function RemovePlugin(arg1, arg2) {
@@ -712,12 +724,4 @@ export function ValidateSet(arg1) {
 
 export function WriteSSHConfig(arg1, arg2, arg3) {
   return window['go']['app']['App']['WriteSSHConfig'](arg1, arg2, arg3);
-}
-
-export function HostTouchpads() {
-  return window['go']['app']['App']['HostTouchpads']();
-}
-
-export function USBDevices(arg1, arg2, arg3, arg4, arg5, arg6) {
-  return window['go']['app']['App']['USBDevices'](arg1, arg2, arg3, arg4, arg5, arg6);
 }

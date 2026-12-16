@@ -1,39 +1,42 @@
 import { useState } from 'react'
 import '../i18n/domains/settings.gen'
 import { t } from '../i18n'
-import type { Locale } from '../types'
+import type { Locale, USBDeviceRow } from '../types'
 import { Button } from '../ui/controls'
 import { SetGroup, SetRow } from '../ui/settings'
 import { api } from '../wails'
 
-type Device = Record<string, string>
-
 export function USBDevices({ driverID, name, locale }: { driverID: string; name: string; locale: Locale }) {
-  const [rows, setRows] = useState<Device[] | null>(null)
-  const [pending, setPending] = useState<Device | null>(null)
+  const [rows, setRows] = useState<USBDeviceRow[] | null>(null)
+  const [pending, setPending] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [pads, setPads] = useState<string[]>([])
 
-  async function refresh(device?: Device) {
+  async function refresh(device?: USBDeviceRow) {
     if (busy) return
     setBusy(true)
     setPending(null)
     setFailed(false)
     try {
-      if (device) await api.USBDevices(driverID, name, device.status, device.id, device.token, true)
-      const [devices, detected] = await Promise.all([
-        api.USBDevices(driverID, name, 'list', '', '', false),
-        api.HostTouchpads().catch(() => []),
-      ])
-      setRows(devices)
-      setPads(detected ?? [])
-    } catch {
+      if (device?.status === 'attach') await api.AttachUSBDevice(driverID, name, device.id, device.token)
+      else if (device?.status === 'release') await api.ReleaseUSBDevice(driverID, name, device.id, device.token)
+      const list = await api.ListUSBDevices(driverID, name)
+      setRows(list.devices ?? [])
+      setPads(list.touchpads ?? [])
+    } catch (err) {
+      console.warn('[usb] request failed:', err)
       setRows(null)
       setFailed(true)
     } finally {
       setBusy(false)
     }
+  }
+
+  // Attaching anything, or releasing storage the guest may still be writing,
+  // needs a second click after the warning is shown.
+  function needsConfirm(d: USBDeviceRow) {
+    return d.status === 'attach' || d.kind === 'storage'
   }
 
   return <SetGroup>
@@ -44,14 +47,16 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
       control={<span>{pads.join(' · ')}</span>} />}
     {rows?.map(d => {
       const enabled = d.status === 'attach' || d.status === 'release'
+      const confirming = pending === d.id
       const warning = d.kind === 'storage' ? 'usbDiskWarn' : 'usbWarn'
       const reason = d.status === 'unsupported' ? 'usbUnavailable' : d.status === 'busy' ? 'usbBusy' : 'usbBlocked'
-      const note = enabled ? pending === d ? t(locale, warning) : '' : t(locale, reason)
+      const note = enabled ? confirming ? t(locale, warning) : '' : t(locale, reason)
       return <SetRow key={d.id} title={d.name || d.model}
         desc={[d.model, d.class, d.serial, d.port, note].filter(Boolean).join(' · ')}
         control={<>
-          {pending === d && <Button onClick={() => setPending(null)}>{t(locale, 'cancel')}</Button>}
-          <Button disabled={busy || !enabled} onClick={() => pending === d || (d.status === 'release' && d.kind !== 'storage') ? refresh(d) : setPending(d)}>
+          {confirming && <Button onClick={() => setPending(null)}>{t(locale, 'cancel')}</Button>}
+          <Button disabled={busy || !enabled}
+            onClick={() => confirming || !needsConfirm(d) ? refresh(d) : setPending(d.id)}>
             {t(locale, d.status === 'release' ? 'usbRelease' : 'usbAttach')}
           </Button>
         </>} />

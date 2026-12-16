@@ -11,7 +11,7 @@ import (
 
 type USBClaim struct {
 	Instance, Kind, Token, Owner string
-	Available, Offline, Spare   bool
+	Available, Offline, Spare    bool
 }
 
 type usbReport struct {

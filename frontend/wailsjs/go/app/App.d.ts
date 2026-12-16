@@ -29,6 +29,8 @@ export function AttachGuestTools(arg1:string):Promise<void>;
 
 export function AttachInstaller(arg1:string,arg2:string):Promise<string>;
 
+export function AttachUSBDevice(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+
 export function BrowsePluginMarket(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<market.MarketBrowseResult>;
 
 export function CanOpenQQGroup():Promise<boolean>;
@@ -201,6 +203,8 @@ export function ListRemoteRuntimes():Promise<Array<runtime.Remote>>;
 
 export function ListSnapshots(arg1:string,arg2:string):Promise<Array<driver.DiskSnapshot>>;
 
+export function ListUSBDevices(arg1:string,arg2:string):Promise<app.USBDeviceList>;
+
 export function MigrateDataRoot(arg1:string):Promise<void>;
 
 export function OpenDataRootFolder():Promise<void>;
@@ -250,6 +254,8 @@ export function QuitApp():Promise<void>;
 export function ReadVMLogs(arg1:string,arg2:string,arg3:boolean):Promise<string>;
 
 export function RefreshHost():Promise<void>;
+
+export function ReleaseUSBDevice(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
 
 export function RemovePlugin(arg1:string,arg2:boolean):Promise<void>;
 
@@ -370,7 +376,3 @@ export function ValidateCreate(arg1:reims.CreateOpts):Promise<Array<reims.Valida
 export function ValidateSet(arg1:reims.SetOpts):Promise<Array<reims.ValidationIssue>>;
 
 export function WriteSSHConfig(arg1:string,arg2:string,arg3:string):Promise<string>;
-
-export function HostTouchpads():Promise<Array<string>>;
-
-export function USBDevices(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<Array<Record<string,string>>>;

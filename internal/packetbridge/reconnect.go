@@ -54,7 +54,9 @@ func (h *uplinkHub) recoverLink() bool {
 			continue
 		}
 		iface, _, err := resolveAdapter(a.GUID, a.Index, &a.Wireless)
-		if err != nil || !strings.EqualFold(iface.captureGUID, h.guid) {
+		// The capture handle reopens its original NPF device, so the pinned
+		// adapter must still resolve to it (physical or Hyper-V vEthernet).
+		if err != nil || !strings.EqualFold(iface.captureGUID, h.captureGUID) {
 			continue
 		}
 		var network string
