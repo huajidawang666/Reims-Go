@@ -338,6 +338,10 @@ export function InstallRuntimeOnline(arg1) {
   return window['go']['app']['App']['InstallRuntimeOnline'](arg1);
 }
 
+export function InstallUsbDk() {
+  return window['go']['app']['App']['InstallUsbDk']();
+}
+
 export function InvokePluginCommand(arg1, arg2, arg3) {
   return window['go']['app']['App']['InvokePluginCommand'](arg1, arg2, arg3);
 }
@@ -704,6 +708,10 @@ export function TypeClipboard(arg1, arg2) {
 
 export function TypeText(arg1, arg2, arg3) {
   return window['go']['app']['App']['TypeText'](arg1, arg2, arg3);
+}
+
+export function UninstallUsbDk() {
+  return window['go']['app']['App']['UninstallUsbDk']();
 }
 
 export function UpgradeDiskToNVMe(arg1) {

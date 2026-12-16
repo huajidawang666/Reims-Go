@@ -347,6 +347,7 @@ export interface USBDeviceRow {
 export interface USBDeviceList {
   supported: boolean
   unlisted: string
+  usbdk: { installed: boolean; running: boolean; hvci: boolean }
   devices: USBDeviceRow[] | null
   touchpads: string[] | null
 }

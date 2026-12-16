@@ -183,6 +183,8 @@ export function InstallRuntimeArchive(arg1:string):Promise<runtime.Installed>;
 
 export function InstallRuntimeOnline(arg1:string):Promise<string>;
 
+export function InstallUsbDk():Promise<void>;
+
 export function InvokePluginCommand(arg1:string,arg2:string,arg3:Record<string, any>):Promise<any>;
 
 export function LinkPluginDev(arg1:string):Promise<plugin.PluginInfo>;
@@ -366,6 +368,8 @@ export function ToggleVMFullscreen(arg1:string,arg2:string):Promise<boolean>;
 export function TypeClipboard(arg1:string,arg2:string):Promise<number>;
 
 export function TypeText(arg1:string,arg2:string,arg3:string):Promise<number>;
+
+export function UninstallUsbDk():Promise<void>;
 
 export function UpgradeDiskToNVMe(arg1:string):Promise<void>;
 

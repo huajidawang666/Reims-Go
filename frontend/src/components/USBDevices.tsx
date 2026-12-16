@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import '../i18n/domains/settings.gen'
 import { t } from '../i18n'
-import type { Locale, USBDeviceRow } from '../types'
+import type { Locale, USBDeviceList, USBDeviceRow } from '../types'
 import { Button } from '../ui/controls'
 import { SetGroup, SetRow } from '../ui/settings'
 import { api } from '../wails'
@@ -20,6 +20,8 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [unlisted, setUnlisted] = useState('')
+  const [usbdk, setUsbdk] = useState<USBDeviceList['usbdk'] | null>(null)
+  const [driverError, setDriverError] = useState('')
   const [pads, setPads] = useState<string[]>([])
 
   async function refresh(device?: USBDeviceRow) {
@@ -33,6 +35,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
       const list = await api.ListUSBDevices(driverID, name)
       setRows(list.devices ?? [])
       setUnlisted(list.unlisted)
+      setUsbdk(list.usbdk)
       setPads(list.touchpads ?? [])
     } catch (err) {
       console.warn('[usb] request failed:', err)
@@ -41,6 +44,22 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     } finally {
       setBusy(false)
     }
+  }
+
+  // UsbDk is a system-wide filter driver: installed or removed only on this
+  // explicit click, then the list is read again.
+  async function driver(install: boolean) {
+    if (busy) return
+    setBusy(true)
+    setDriverError('')
+    try {
+      await (install ? api.InstallUsbDk() : api.UninstallUsbDk())
+    } catch (err) {
+      setDriverError(String(err))
+    } finally {
+      setBusy(false)
+    }
+    await refresh()
   }
 
   // Attaching anything, or releasing storage the guest may still be writing,
@@ -54,6 +73,12 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     <SetRow title={t(locale, 'usbTitle')}
       desc={failed ? t(locale, 'usbError') : empty ?? (rows ? t(locale, 'usbPersist') : undefined)}
       control={<Button disabled={busy} onClick={() => refresh()}>{t(locale, 'refresh')}</Button>} />
+    {rows && usbdk && <SetRow title={t(locale, 'usbdkTitle')}
+      desc={[driverError, t(locale, usbdk.installed ? 'usbdkReady' : 'usbdkMissing'),
+        usbdk.hvci ? t(locale, 'usbdkHvci') : ''].filter(Boolean).join(' ')}
+      control={<Button disabled={busy} onClick={() => driver(!usbdk.installed)}>
+        {t(locale, usbdk.installed ? 'usbdkUninstall' : 'usbdkInstall')}
+      </Button>} />}
     {rows && pads.length > 0 && <SetRow title={t(locale, 'touchpadDetected')} desc={t(locale, 'touchpadHint')}
       control={<span>{pads.join(' · ')}</span>} />}
     {rows?.map(d => {

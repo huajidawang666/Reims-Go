@@ -677,6 +677,7 @@ export namespace app {
 	export class USBDeviceList {
 	    supported: boolean;
 	    unlisted: string;
+	    usbdk: host.UsbDkState;
 	    devices: USBDeviceRow[];
 	    touchpads: string[];
 	
@@ -688,6 +689,7 @@ export namespace app {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.supported = source["supported"];
 	        this.unlisted = source["unlisted"];
+	        this.usbdk = this.convertValues(source["usbdk"], host.UsbDkState);
 	        this.devices = this.convertValues(source["devices"], USBDeviceRow);
 	        this.touchpads = source["touchpads"];
 	    }
@@ -1864,6 +1866,22 @@ export namespace host {
 		    }
 		    return a;
 		}
+	}
+	export class UsbDkState {
+	    installed: boolean;
+	    running: boolean;
+	    hvci: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new UsbDkState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.installed = source["installed"];
+	        this.running = source["running"];
+	        this.hvci = source["hvci"];
+	    }
 	}
 
 }

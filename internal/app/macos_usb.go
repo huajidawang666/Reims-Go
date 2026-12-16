@@ -31,12 +31,14 @@ type USBDeviceRow struct {
 // USBDeviceList is the USB panel snapshot. Supported reports whether the
 // active runtime has usb-host-win32-v1; Unlisted is the runtime's reason when
 // it could list no device; Touchpads lists the host touchpad families
-// detected (display only).
+// detected (display only). UsbDk says whether QEMU can open any device or
+// only those bound to WinUSB.
 type USBDeviceList struct {
-	Supported bool           `json:"supported"`
-	Unlisted  string         `json:"unlisted"`
-	Devices   []USBDeviceRow `json:"devices"`
-	Touchpads []string       `json:"touchpads"`
+	Supported bool            `json:"supported"`
+	Unlisted  string          `json:"unlisted"`
+	UsbDk     host.UsbDkState `json:"usbdk"`
+	Devices   []USBDeviceRow  `json:"devices"`
+	Touchpads []string        `json:"touchpads"`
 }
 
 var errUSBUnavailable = errors.New("USB passthrough is unavailable for this VM")
@@ -82,7 +84,7 @@ func (a *App) ListUSBDevices(driverID, name string) (USBDeviceList, error) {
 			rows = append(rows, USBDeviceRow{ID: d.ID, Name: d.Name, Model: strings.ToLower(d.VID + ":" + d.PID),
 				Port: d.Port, Kind: d.Kind, Status: "unsupported"})
 		}
-		return USBDeviceList{Devices: rows, Touchpads: pads}, nil
+		return USBDeviceList{Devices: rows, Touchpads: pads, UsbDk: host.UsbDkStatus()}, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), usbTimeout)
 	defer cancel()
@@ -92,7 +94,8 @@ func (a *App) ListUSBDevices(driverID, name string) (USBDeviceList, error) {
 	}
 	hosts, err := host.USBDevices()
 	rows := usbRows(state.Devices, hostUSBHazards(hosts, err))
-	return USBDeviceList{Supported: true, Unlisted: state.Unlisted, Devices: rows, Touchpads: pads}, nil
+	return USBDeviceList{Supported: true, Unlisted: state.Unlisted, Devices: rows, Touchpads: pads,
+		UsbDk: host.UsbDkStatus()}, nil
 }
 
 // AttachUSBDevice gives the VM a host device: reims-ctl hot-plugs it and keeps

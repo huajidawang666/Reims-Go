@@ -154,6 +154,8 @@ export const api = {
   ListUSBDevices: boundGo.ListUSBDevices as (driverID: string, name: string) => Promise<USBDeviceList>,
   AttachUSBDevice: boundGo.AttachUSBDevice,
   ReleaseUSBDevice: boundGo.ReleaseUSBDevice,
+  InstallUsbDk: boundGo.InstallUsbDk,
+  UninstallUsbDk: boundGo.UninstallUsbDk,
 	ListNetworkAdapters: boundGo.ListNetworkAdapters as () => Promise<VMNetworkSettings['adapters']>,
   ApplyARMNetwork: boundGo.ApplyARMNetwork,
   ApplyVMNetwork: boundGo.ApplyVMNetwork as (name: string, mode: string, uplink: string) => Promise<VMNetworkSettings>,
