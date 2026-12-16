@@ -82,7 +82,9 @@ func (a *App) ListUSBDevices(driverID, name string) (USBDeviceList, error) {
 // Errors fail closed.
 func hostUSBHazard(instance, kind string) string {
 	switch kind {
-	case "input":
+	case "input", "radio":
+		// A Bluetooth adapter carries every Bluetooth keyboard and mouse
+		// paired to the host; they sit below it in the device tree.
 		if spare, err := host.SpareInput(instance); err != nil || !spare {
 			return "lastInput"
 		}
