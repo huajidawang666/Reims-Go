@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '../i18n/domains/settings.gen'
 import { t } from '../i18n'
 import type { Locale, USBDeviceList, USBDeviceRow } from '../types'
 import { Button } from '../ui/controls'
 import { SetGroup, SetRow } from '../ui/settings'
-import { api } from '../wails'
+import { api, events } from '../wails'
 
 // Why a row's button is disabled; anything unlisted is a generic block.
 const BLOCK_REASONS: Partial<Record<USBDeviceRow['status'], 'usbUnavailable' | 'usbUnopenable' | 'usbLastInput' | 'usbMounted'>> = {
@@ -23,6 +23,13 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
   const [usbdk, setUsbdk] = useState<USBDeviceList['usbdk'] | null>(null)
   const [driverError, setDriverError] = useState('')
   const [pads, setPads] = useState<string[]>([])
+  const [progress, setProgress] = useState('')
+  const [returning, setReturning] = useState(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   async function refresh(device?: USBDeviceRow) {
     if (busy) return
@@ -32,7 +39,17 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     try {
       if (device?.status === 'attach') await api.AttachUSBDevice(driverID, name, device.id)
       else if (device?.status === 'release') await api.ReleaseUSBDevice(driverID, name, device.id)
-      const list = await api.ListUSBDevices(driverID, name)
+      let list = await api.ListUSBDevices(driverID, name)
+      if (device?.status === 'release') {
+        // Windows enumerates the device again after UsbDk releases it.
+        for (const delay of [500, 1000, 2000, 3000]) {
+          if (!mounted.current || list.devices?.some(d => d.model === device.model && d.port === device.port && d.status !== 'release')) break
+          setReturning(true)
+          await new Promise(resolve => window.setTimeout(resolve, delay))
+          if (!mounted.current) return
+          list = await api.ListUSBDevices(driverID, name)
+        }
+      }
       setRows(list.devices ?? [])
       setUnlisted(list.unlisted)
       setUsbdk(list.usbdk)
@@ -42,6 +59,7 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
       setRows(null)
       setFailed(true)
     } finally {
+      setReturning(false)
       setBusy(false)
     }
   }
@@ -52,11 +70,18 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
     if (busy) return
     setBusy(true)
     setDriverError('')
+    setProgress(t(locale, 'usbdkDownloading'))
+    const off = events.onUsbDkProgress(({ done = 0, total = 0, applying }) => {
+      const amount = total > 0 ? Math.min(100, Math.floor(100 * done / total)) + '%' : Math.floor(done / 1024) + ' KiB'
+      setProgress(applying ? t(locale, 'usbdkApplying') : t(locale, 'usbdkDownloading') + ' ' + amount)
+    })
     try {
       await (install ? api.InstallUsbDk() : api.UninstallUsbDk())
     } catch (err) {
       setDriverError(String(err))
     } finally {
+      off()
+      setProgress('')
       setBusy(false)
     }
     await refresh()
@@ -71,10 +96,10 @@ export function USBDevices({ driverID, name, locale }: { driverID: string; name:
   const empty = rows?.length === 0 ? unlisted || t(locale, 'usbEmpty') : undefined
   return <SetGroup>
     <SetRow title={t(locale, 'usbTitle')}
-      desc={failed ? t(locale, 'usbError') : empty ?? (rows ? t(locale, 'usbPersist') : undefined)}
+      desc={returning ? t(locale, 'usbReturning') : failed ? t(locale, 'usbError') : empty ?? (rows ? t(locale, 'usbPersist') : undefined)}
       control={<Button disabled={busy} onClick={() => refresh()}>{t(locale, 'refresh')}</Button>} />
     {rows && usbdk && <SetRow title={t(locale, 'usbdkTitle')}
-      desc={[driverError, t(locale, usbdk.installed ? 'usbdkReady' : 'usbdkMissing'),
+      desc={[progress, driverError, t(locale, usbdk.installed ? 'usbdkReady' : 'usbdkMissing'),
         usbdk.hvci ? t(locale, 'usbdkHvci') : ''].filter(Boolean).join(' ')}
       control={<Button disabled={busy} onClick={() => driver(!usbdk.installed)}>
         {t(locale, usbdk.installed ? 'usbdkUninstall' : 'usbdkInstall')}

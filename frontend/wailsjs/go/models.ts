@@ -1058,6 +1058,7 @@ export namespace config {
 	    github_mirror_enabled?: boolean;
 	    github_mirror_url?: string;
 	    enable_hypervisor_switch?: boolean;
+	    touchpad_gestures?: boolean;
 	    fullscreen_hotkey_enabled?: boolean;
 	    fullscreen_hotkey?: string;
 	    agent_takeover_pause_sec?: number;
@@ -1082,6 +1083,7 @@ export namespace config {
 	        this.github_mirror_enabled = source["github_mirror_enabled"];
 	        this.github_mirror_url = source["github_mirror_url"];
 	        this.enable_hypervisor_switch = source["enable_hypervisor_switch"];
+	        this.touchpad_gestures = source["touchpad_gestures"];
 	        this.fullscreen_hotkey_enabled = source["fullscreen_hotkey_enabled"];
 	        this.fullscreen_hotkey = source["fullscreen_hotkey"];
 	        this.agent_takeover_pause_sec = source["agent_takeover_pause_sec"];
@@ -1518,6 +1520,7 @@ export namespace host {
 	    processor_scheduling: boolean;
 	    hosted_ipsw: boolean;
 	    tray: boolean;
+	    touchpad_gestures: boolean;
 	    fullscreen_hotkey: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -1542,6 +1545,7 @@ export namespace host {
 	        this.processor_scheduling = source["processor_scheduling"];
 	        this.hosted_ipsw = source["hosted_ipsw"];
 	        this.tray = source["tray"];
+	        this.touchpad_gestures = source["touchpad_gestures"];
 	        this.fullscreen_hotkey = source["fullscreen_hotkey"];
 	    }
 	}

@@ -419,7 +419,7 @@ func (a *App) prepareVMProvisionForDirLocked(vmName, vmDir string, req Provision
 				srv.RegisterVM(validated)
 			}
 			if cfgErr == nil {
-				for _, pf := range guesttools.ToolsProvisionFiles(gtCfg) {
+				for _, pf := range append(guesttools.ToolsProvisionFiles(gtCfg), a.trackpadFiles()...) {
 					cfg.GuestTools = append(cfg.GuestTools, installer.ProvisionGuestToolFile{
 						Name: pf.Name,
 						Mode: pf.Mode,

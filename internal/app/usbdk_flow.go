@@ -40,10 +40,13 @@ func (a *App) usbDk(run func(context.Context, string) error) error {
 		return err
 	}
 	msi, err := fetch.Resume(ctx, netproxy.NewClient(), host.UsbDkInstallerURL,
-		filepath.Join(dir, host.UsbDkInstallerFile), 0, host.UsbDkInstallerSHA256, nil)
+		filepath.Join(dir, host.UsbDkInstallerFile), 0, host.UsbDkInstallerSHA256, func(done, total int64) {
+			a.emit("reims:usbdk-progress", map[string]int64{"done": done, "total": total})
+		})
 	if err != nil {
 		return errors.New(i18n.T(a.locale(), "usbdk.err.download") + ": " + err.Error())
 	}
+	a.emit("reims:usbdk-progress", map[string]bool{"applying": true})
 	return a.usbDkError(run(ctx, msi))
 }
 

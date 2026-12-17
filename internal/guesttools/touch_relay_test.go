@@ -7,10 +7,51 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestTouchReadyLease(t *testing.T) {
+	s := NewTransportServer(&memClipboard{})
+	cfg := VMConfig{VMName: "mac", Token: "token-one"}
+	s.RegisterVM(cfg)
+	post := func(token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, touchReadyPath, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		s.handleTouchReady(w, req)
+		return w
+	}
+	if post("bad").Code != 401 || post(cfg.Token).Body.String() != "0" || s.Status("mac", time.Minute).Connected {
+		t.Fatal("readiness must not replace guest login")
+	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/status", strings.NewReader(`{"agent_version":25,"mount_mode":"webdav","sleep_active":true}`))
+	req.Header.Set("Authorization", "Bearer "+cfg.Token)
+	s.handleStatus(httptest.NewRecorder(), req)
+	status := s.Status("mac", time.Minute)
+	if !status.TouchConsumer || !status.SleepActive || status.AgentVersion != 25 || status.MountMode != "webdav" {
+		t.Fatal(status)
+	}
+	s.SetTouchRelay("mac", true, TouchSurface{WidthMM: 116, HeightMM: 53, MaxContacts: 5})
+	if post(cfg.Token).Body.String() != "1" {
+		t.Fatal("missing generation")
+	}
+	for _, vm := range s.vms {
+		vm.touchReadyAt = time.Now().Add(-time.Minute)
+	}
+	if s.Status("mac", time.Minute).TouchConsumer {
+		t.Fatal("stale readiness")
+	}
+	post(cfg.Token)
+	cfg.Token = "token-two"
+	s.RegisterVM(cfg)
+	if s.Status("mac", time.Minute).TouchConsumer || post("token-one").Code != 401 || post(cfg.Token).Body.String() != "0" {
+		t.Fatal("rotated credentials retained stream")
+	}
+}
 
 func TestTouchRelay(t *testing.T) {
 	srv := NewTransportServer(&memClipboard{})

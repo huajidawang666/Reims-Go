@@ -244,6 +244,7 @@ export interface ElevationPrompt {
 export const DROP_NETWORK_VOLUMES_DENIED = 'Network Volumes permission denied'
 
 export const events = {
+  onUsbDkProgress: (cb: (p: { done?: number; total?: number; applying?: boolean }) => void) => eventsOn('reims:usbdk-progress', cb),
   onHostDrop: (cb: (payload: { vm: string; drop_id: string; delivered: string[]; skipped?: string[]; mode: string }) => void) => eventsOn('reims:host-drop', cb),
   onHostDropAck: (cb: (payload: { vm: string; drop_id: string; status: string; target_kind?: string; target_label?: string; placed_names?: string[]; error?: string }) => void) => eventsOn('reims:host-drop-ack', cb),
   onTask: (cb: (task: Task) => void) => eventsOn('reims:task', cb),

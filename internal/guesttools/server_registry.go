@@ -208,6 +208,9 @@ func (s *Server) RegisterVM(cfg VMConfig) {
 		}
 		s.vms[key] = cur
 	} else if cur.token != cfg.Token {
+		s.dropTouchRelayLocked(key)
+		cur.touchReadyAt = time.Time{}
+		cur.touchConsumer = false
 		cur.dropShares.revokeClipboard()
 		s.clearVMClipFilesLocked(key)
 		cur.windowReportGen = 0

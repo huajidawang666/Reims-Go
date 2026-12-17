@@ -101,6 +101,14 @@ else
     echo "Reims Guest Tools installed (waiting for Windows host bridge at $REIMS_HOST_URL)..."
 fi
 __REIMS_TIMEZONE_SELECTION__
+if [ -t 0 ] && [ -f "$SRC/Apply-Trackpad.command" ]; then
+    printf 'Install or update the optional trackpad receiver with sudo? [y/N] '
+    if read -r answer; then
+        case "$answer" in
+            y|Y|yes|YES) /bin/bash "$SRC/Apply-Trackpad.command" || echo "Receiver unavailable. Retry after a cold boot with gestures enabled." >&2 ;;
+        esac
+    fi
+fi
 if [ -t 0 ]; then
     if tz=$(requested_timezone) && [ -n "$tz" ]; then
         printf 'Apply timezone %s and enable future sync with sudo? [y/N] ' "$tz"

@@ -33,7 +33,7 @@ const ScrollRelayAgentVersion = 24
 // KeyRemapAgentVersion is the first agent that applies key_remap.
 const KeyRemapAgentVersion = 25
 
-const CurrentAgentVersion = 25
+const CurrentAgentVersion = 27
 
 type SharedFolderConfig struct {
 	ID         string `json:"id"`

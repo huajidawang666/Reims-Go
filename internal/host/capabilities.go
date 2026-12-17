@@ -37,6 +37,7 @@ type Capabilities struct {
 	ProcessorScheduling bool   `json:"processor_scheduling"`
 	HostedIPSW          bool   `json:"hosted_ipsw"`
 	Tray                bool   `json:"tray"`
+	TouchpadGestures    bool   `json:"touchpad_gestures"`
 	FullscreenHotkey    bool   `json:"fullscreen_hotkey"`
 }
 
@@ -61,6 +62,7 @@ func platform(os, arch string) Capabilities {
 		}
 		c.CPUAffinity, c.PerformanceCores, c.HypervisorBoot, c.Defender = true, true, true, true
 		c.RawDisk, c.Vulkan, c.WindowsRuntime = true, true, true
+		c.TouchpadGestures = true
 		c.ProcessorScheduling, c.Tray, c.FullscreenHotkey = true, true, true
 	case "darwin":
 		c.NativeMenu, c.Update, c.Credentials = true, "manual", "keychain"

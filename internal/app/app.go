@@ -190,6 +190,7 @@ func (a *App) startup(ctx context.Context) {
 	needsSetup := a.needsSetup
 	a.mu.Unlock()
 	a.bindGuideEvents(ctx)
+	a.display.touch.recoverGestures()
 	a.startTray()
 	// Before first-run setup there is no chosen folder to open; CompleteSetup
 	// opens the one the user picks and starts plugins then.

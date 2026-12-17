@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "Windows 的「窗口与快捷键」新增实验性触控板手势开关，全新安装和升级均默认关闭。开启后，仅当虚拟机在前台且兼容的客体驱动已接通触点流时，才临时停用 Windows 三指和四指轻点与滑动。失焦或断开时恢复，异常退出后下次启动尝试恢复。兼容的 Intel 运行时使用 OpenCore 副本加载驱动。开启后新建虚拟机可随 Guest Tools 预装接收服务，已有虚拟机需冷启动并在更新 Guest Tools 时确认安装。",
+  "en": "An experimental Windows touchpad option under Window and shortcuts defaults to off for new installs and upgrades. It temporarily disables Windows three- and four-finger taps and swipes while a focused VM has a compatible guest touch stream. Gestures are restored on focus loss or disconnection, with recovery at next launch after a crash. Compatible Intel runtimes use a copy of OpenCore. With gestures enabled, new VMs can provision the receiver with Guest Tools. For existing VMs, cold boot and approve installation during the Guest Tools update."
+}

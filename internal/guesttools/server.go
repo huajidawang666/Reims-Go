@@ -119,7 +119,8 @@ type registeredVM struct {
 	mountMode            string
 	dropMountDenied      bool
 	sleepActive          bool
-	touchConsumer        bool // the guest can take /v1/touch-stream frames
+	touchConsumer        bool      // the guest can take /v1/touch-stream frames
+	touchReadyAt         time.Time // independent privileged receiver, not the login agent
 	agentVersion         int
 	lastSeen             time.Time
 	windowReportGen      uint64
@@ -254,6 +255,7 @@ func (s *Server) Start(preferredPort int) (int, error) {
 	mux.HandleFunc(scrollStreamPath, s.handleScrollStream)
 	mux.HandleFunc(scrollStatusPath, s.handleScrollStatus)
 	mux.HandleFunc(touchStreamPath, s.handleTouchStream)
+	mux.HandleFunc(touchReadyPath, s.handleTouchReady)
 	mux.HandleFunc("/v1/folders", s.handleFolders)
 	mux.HandleFunc("/v1/status", s.handleStatus)
 	mux.HandleFunc("/v1/dns-query", s.handleDNSQuery)
@@ -384,7 +386,7 @@ func (s *Server) Status(vmName string, maxAge time.Duration) GuestStatus {
 		DropMountDenied:     freshStatus && vm.dropMountDenied,
 		PreventSleep:        vm.preventSleep,
 		SleepActive:         connected && vm.sleepActive,
-		TouchConsumer:       freshStatus && vm.touchConsumer,
+		TouchConsumer:       freshStatus && (vm.touchConsumer || s.touchReadyLocked(vm)),
 		AgentVersion:        vm.agentVersion,
 		LastSeen:            vm.lastSeen,
 		TimezoneApplied:     timezone,
@@ -421,6 +423,10 @@ func (s *Server) authenticate(r *http.Request) *registeredVM {
 }
 
 func (s *Server) authenticateToken(tok string) *registeredVM {
+	return s.lookupToken(tok, true)
+}
+
+func (s *Server) lookupToken(tok string, markSeen bool) *registeredVM {
 	if tok == "" {
 		return nil
 	}
@@ -428,7 +434,9 @@ func (s *Server) authenticateToken(tok string) *registeredVM {
 	defer s.mu.Unlock()
 	for _, vm := range s.vms {
 		if len(vm.token) == len(tok) && subtle.ConstantTimeCompare([]byte(vm.token), []byte(tok)) == 1 {
-			vm.lastSeen = time.Now()
+			if markSeen {
+				vm.lastSeen = time.Now()
+			}
 			// A snapshot of the plain fields only: copying *vm would copy
 			// injectMu and alias the text queues. Handlers that need the
 			// queues look the live VM up again by name under s.mu.

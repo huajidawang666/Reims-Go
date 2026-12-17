@@ -14,6 +14,7 @@ import (
 // /v1/config tells the consumer which stream to open.
 const (
 	touchStreamPath = "/v1/touch-stream"
+	touchReadyPath  = "/v1/touch-ready"
 	touchQueueSize  = 128
 	touchKeepAlive  = 10 * time.Second
 	// TouchScale is the range of a contact coordinate on the wire.
@@ -129,6 +130,41 @@ func (s *Server) RelayTouch(vmKey string, at time.Duration, contacts []TouchCont
 	default:
 		return false
 	}
+}
+
+// The root helper cannot replace the login agent's status or keep a
+// logged-out session alive. Its short lease bridges the VM poll until the
+// stream opens. A live stream then replaces readiness polling.
+func (s *Server) touchReadyLocked(vm *registeredVM) bool {
+	cur := s.touchRelays[vm.key]
+	return time.Since(vm.touchReadyAt) < 20*time.Second || cur != nil && cur.token == vm.token && cur.stream != nil
+}
+
+func (s *Server) handleTouchReady(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	vm := s.lookupToken(bearerToken(r), false)
+	if vm == nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	s.mu.Lock()
+	cur := s.vms[vm.key]
+	if cur == nil || cur.token != vm.token {
+		s.mu.Unlock()
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	cur.touchReadyAt = time.Now()
+	var gen uint64
+	if relay := s.touchRelays[vm.key]; relay != nil && relay.token == vm.token && time.Since(cur.lastStatus) <= 30*time.Second {
+		gen = relay.gen
+	}
+	s.mu.Unlock()
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write([]byte(strconv.FormatUint(gen, 10)))
 }
 
 // handleTouchStream holds one NDJSON stream per VM; a newer one replaces an

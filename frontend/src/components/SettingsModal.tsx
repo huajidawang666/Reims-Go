@@ -379,7 +379,6 @@ export const SettingsModal: React.FC<Props> = ({
 
   const general = (
     <>
-      {running && host.os === 'windows' && <USBDevices key={vmIdentity} driverID={driverID} name={detail.name} locale={locale} />}
       <SetGroup title={tr('groupMacOS')}>
         <SetRow
           {...rowProps('guest_lang')}
@@ -418,6 +417,7 @@ export const SettingsModal: React.FC<Props> = ({
           onToast={onToast}
         />
       </SetGroup>
+      {running && host.os === 'windows' && <USBDevices key={vmIdentity} driverID={driverID} name={detail.name} locale={locale} />}
       <SetGroup note={!detail.has_opencore ? tr('platformReadonly') : undefined}>
         <SetValue title={tr('vmName')} value={detail.name} />
         <SetValue title={tr('fieldKind')} value={detail.kind || '—'} />
