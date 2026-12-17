@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "桥接网络会将网卡合并的超大入站 TCP 数据拆分后送入虚拟机。配套预览运行时修复 Win 组合键提前释放。首次安装使用随附运行时，已有预览版须确认才会安装并切换，旧版保留。",
+  "en": "Split oversized coalesced inbound TCP packets before forwarding them to a bridged VM. The bundled preview runtime prevents premature Windows key releases. New profiles use the bundle. Existing preview users can opt into switching while keeping their previous runtime."
+}

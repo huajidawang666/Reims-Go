@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "硬件预览版随附 ReimsTrackpad 0.1.2。四指接触时，驱动根据触点的相对位置推断拇指，并保留标记直到拇指抬起。",
+  "en": "The hardware preview bundles ReimsTrackpad 0.1.2. With four contacts, the driver estimates which one is the thumb from their relative positions and keeps that label until the thumb lifts."
+}
