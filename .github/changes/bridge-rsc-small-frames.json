@@ -1,0 +1,7 @@
+{
+  "group": "fixes",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "修复 Windows 桥接网络下部分网页首次加载卡住数秒的问题。网卡接收合并（RSC）后仍不超过 MTU 的 TCP 帧会带着失效的校验和交给客体，现在桥接层会在交付前重算。",
+  "en": "Fixes pages stalling for several seconds on first load over a Windows bridged network. TCP frames that receive segment coalescing (RSC) merged but left under the MTU reached the guest with a stale checksum, and the bridge now recomputes it before delivery."
+}

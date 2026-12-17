@@ -10,6 +10,7 @@ import (
 
 // hostLink 只识别所选网卡当前拥有的地址，不把客体流量代理到宿主回环或其他接口。
 type hostLink struct {
+	index         int
 	mac           net.HardwareAddr
 	mtu           int
 	mu            sync.Mutex
@@ -19,7 +20,7 @@ type hostLink struct {
 }
 
 func newHostLink(iface *net.Interface) *hostLink {
-	return &hostLink{mac: append(net.HardwareAddr(nil), iface.HardwareAddr...), mtu: iface.MTU, readAddresses: iface.Addrs}
+	return &hostLink{index: iface.Index, mac: append(net.HardwareAddr(nil), iface.HardwareAddr...), mtu: iface.MTU, readAddresses: iface.Addrs}
 }
 
 func (h *hostLink) owns(ip net.IP) bool {

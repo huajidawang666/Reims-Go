@@ -300,6 +300,30 @@ func (h *uplinkHub) dispatchInbound(frame []byte) {
 	}
 	for _, b := range bridges {
 		if packet, ok := b.translator.inbound(frame); ok {
+			// Npcap can see several received TCP segments as one Windows RSC
+			// packet. The QEMU stream carries no offload metadata. Re-segment
+			// only oversized TCP payloads, preserving normal wire checksums.
+			if len(packet) > 14+1500 {
+				mtu := 1500
+				if h.host != nil && h.host.mtu >= 68 {
+					mtu = min(mtu, h.host.mtu)
+				}
+				if p, valid := parseHostIP(packet[14:]); valid && p.protocol == 6 && !p.fragmented && p.end > mtu {
+					segments := normalizeHostFrames(packet, mtu)
+					if len(segments) == 0 {
+						b.dropped.Add(1)
+					}
+					for _, seg := range segments {
+						b.enqueue(seg)
+						b.received.Add(1)
+					}
+					continue
+				}
+			}
+			// RSC can also merge segments into a frame that still fits the MTU,
+			// leaving the first segment's TCP checksum; the guest would drop it
+			// and wait for a retransmission.
+			repairCoalescedTCP(packet)
 			b.enqueue(packet)
 			b.received.Add(1)
 		}
@@ -512,6 +536,12 @@ func (b *Bridge) sendGuestFrame(frame []byte) {
 	b.translator.learnGuest(frame)
 	if b.hub.forwardLocal(b, frame) || b.hub.forwardHost(b, frame) {
 		return
+	}
+	if b.hub.wireless && validARP(frame) && frame[21] == 1 && b.hub.host != nil {
+		if reply := b.translator.gatewayReply(frame, b.hub.host.index, time.Now(), gatewayNeighbor); reply != nil {
+			b.enqueue(reply)
+			b.received.Add(1)
+		}
 	}
 	if packet, ok := b.translator.outbound(frame); ok && b.hub.capture != nil {
 		if err := b.hub.capture.write(packet); err == nil {
