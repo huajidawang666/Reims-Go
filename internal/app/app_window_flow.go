@@ -76,7 +76,19 @@ func (a *App) prepareAppWindow(ctx context.Context, bridge *guesttools.Server, s
 	if !bridge.SetWindowReporting(name, true) {
 		return nil, coded("E_APP_WINDOW_GUEST_TOOLS", "err.app_window_guest_tools", nil)
 	}
-	clearReporting := sync.OnceFunc(func() { bridge.SetWindowReporting(name, false) })
+	// Precise scrolling needs an agent that ships scroll-relay.js; older
+	// agents keep the QMP wheel path.
+	relay := status.AgentVersion >= guesttools.ScrollRelayAgentVersion && bridge.SetScrollRelay(name, true)
+	clearReporting := sync.OnceFunc(func() {
+		bridge.SetWindowReporting(name, false)
+		if relay {
+			bridge.SetScrollRelay(name, false)
+		}
+	})
+	var guestScroll func(dx, dy int) bool
+	if relay {
+		guestScroll = func(dx, dy int) bool { return bridge.RelayScroll(name, dx, dy) }
+	}
 	stopReporting := context.AfterFunc(ctx, clearReporting)
 	finishReporting := func() {
 		stopReporting()
@@ -92,6 +104,7 @@ func (a *App) prepareAppWindow(ctx context.Context, bridge *guesttools.Server, s
 		PrepareClipboard: func(wait context.Context) (func(), error) {
 			return bridge.PrepareGuestClipboardPaste(wait, name)
 		},
+		GuestScroll: guestScroll,
 		OnClipboardError: func(err error) {
 			a.emitVMLogForDriver(vm.DriverID, name, "App window paste: "+err.Error())
 			a.mu.Lock()

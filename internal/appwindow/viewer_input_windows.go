@@ -154,10 +154,14 @@ func viewerWindowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uint
 		v.pointer(ViewerMouseButton, viewerMessagePoint(lParam), 1, 0, message == viewerWmRightDown)
 	case viewerWmMiddleDown, viewerWmMiddleUp:
 		v.pointer(ViewerMouseButton, viewerMessagePoint(lParam), 2, 0, message == viewerWmMiddleDown)
-	case viewerWmMouseWheel:
+	case viewerWmMouseWheel, viewerWmMouseHWheel:
 		point := viewerMessagePoint(lParam)
 		if ok, _, _ := viewerScreenToClient.Call(hwnd, uintptr(unsafe.Pointer(&point))); ok != 0 {
-			v.pointer(ViewerMouseWheel, point, 0, int(int16(wParam>>16)), false)
+			kind := ViewerMouseWheel
+			if message == viewerWmMouseHWheel {
+				kind = ViewerMouseHWheel
+			}
+			v.pointer(kind, point, 0, int(int16(wParam>>16)), false)
 		}
 	case viewerWmSysKeyDown, viewerWmSysKeyUp, viewerWmKeyDown, viewerWmKeyUp:
 		if message == viewerWmSysKeyDown && lParam&(1<<29) != 0 {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"github.com/Nwflower/reims-go/internal/macos/startprep"
 	"github.com/Nwflower/reims-go/internal/networkmsg"
 	"github.com/Nwflower/reims-go/internal/plugin/builtin"
+	rt "github.com/Nwflower/reims-go/internal/runtime"
 	"github.com/Nwflower/reims-go/internal/vmstart"
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -133,7 +135,23 @@ func (a *App) guestToolsImagePath(name string) string {
 	return filepath.Join(cacheDir, "reims-go", "guest-tools", name+"-tools.img")
 }
 
-func buildToolsHFSImage(outPath string, cfg guesttools.VMConfig) error {
+func (a *App) trackpadFiles() []guesttools.ProvisionFile {
+	c := a.runtimeConfig()
+	if !c.TouchpadGestures {
+		return nil
+	}
+	active, err := rt.ResolveActive(&c)
+	if err != nil || !active.Manifest.HasCapability("trackpad-opencore-v1") {
+		return nil
+	}
+	files, err := guesttools.TrackpadFiles(active.Dir)
+	if err != nil {
+		return nil
+	}
+	return files
+}
+
+func (a *App) buildToolsHFSImage(outPath string, cfg guesttools.VMConfig) error {
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 		return err
 	}
@@ -146,6 +164,9 @@ func buildToolsHFSImage(outPath string, cfg guesttools.VMConfig) error {
 			Size: f.Size,
 			Open: f.Open,
 		}
+	}
+	for _, extra := range a.trackpadFiles() {
+		files = append(files, installer.HFSFile{Name: extra.Name, Mode: uint16(extra.Mode), Size: int64(len(extra.Data)), Open: func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(extra.Data)), nil }})
 	}
 	return installer.BuildHFSPlusDiskImage(outPath, guesttools.ToolsVolumeName, files)
 }
@@ -163,7 +184,7 @@ func (a *App) buildGuestToolsImage(vmName, vmDir string) error {
 		return err
 	}
 	cfg, _ = a.validatedShareConfig(cfg)
-	return buildToolsHFSImage(a.guestToolsImagePath(vmName), cfg)
+	return a.buildToolsHFSImage(a.guestToolsImagePath(vmName), cfg)
 }
 
 // startGuestToolsServer starts the shared localhost HTTP bridge once. Only the
@@ -418,7 +439,7 @@ func (a *App) AttachGuestTools(name string) error {
 	}
 
 	imgPath := a.guestToolsImagePath(name)
-	if err := buildToolsHFSImage(imgPath, cfg); err != nil {
+	if err := a.buildToolsHFSImage(imgPath, cfg); err != nil {
 		return fmt.Errorf("build REIMSTOOLS disk: %w", err)
 	}
 	merged := reims.MergeGuestToolsArgs(d.ExtraArgs, imgPath)

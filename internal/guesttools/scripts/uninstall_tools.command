@@ -37,6 +37,19 @@ fi
 if owns_folder_link; then
     rm -f "$FOLDER_DESKTOP_LINK"
 fi
+receiver=/Library/PrivilegedHelperTools/org.reims-go.touch
+daemon=/Library/LaunchDaemons/org.reims-go.touch.plist
+if [ "$#" -eq 0 ] && [ -f "$daemon" ] && [ ! -L "$receiver" ]; then
+    sudo -v
+    if sudo test -f "$receiver/managed-v1"; then
+        if sudo launchctl print system/org.reims-go.touch >/dev/null 2>&1; then
+            sudo launchctl bootout system/org.reims-go.touch
+        fi
+        sudo rm -f "$daemon" "$receiver/reims-touchd" "$receiver/run.sh" "$receiver/session.sh" \
+            "$receiver/header" "$receiver/port" "$receiver/managed-v1"
+        sudo rmdir "$receiver" || true
+    fi
+fi
 rm -f "$PLIST"
 rm -rf "$APP_DIR"
 rm -rf "$DROP_CACHE"

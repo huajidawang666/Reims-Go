@@ -52,7 +52,7 @@ discard_share_probe() {
 }
 
 share_host_reachable() {
-    curl -fsS -m 3 -o /dev/null -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null
+    curl -q -4 --noproxy '10.0.2.2' -fsS -m 3 -o /dev/null -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null
 }
 
 ensure_webdav_mount() {
@@ -285,7 +285,7 @@ sync_folder_mounts() {
         done
         [ -f "$folder_state" ] || return 0
     fi
-    folders_response=$(curl -sS --max-time 8 -H "Authorization: Bearer $REIMS_TOKEN" \
+    folders_response=$(curl -q -4 --noproxy '10.0.2.2' -sS --max-time 8 -H "Authorization: Bearer $REIMS_TOKEN" \
         -w '\n%{http_code}' "$REIMS_HOST_URL/v1/folders") || return 0
     folders_newline='
 '
@@ -357,11 +357,38 @@ sync_window_reporter() {
     window_report_generation="$requested_generation"
 }
 
+sync_scroll_relay() {
+    requested_relay=$(printf '%s\n' "$1" | sed -n 's/.*"scroll_relay_generation"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p')
+    case "$requested_relay" in
+        ''|0)
+            stop_scroll_relay
+            return
+            ;;
+    esac
+    if [ "$requested_relay" = "${scroll_relay_generation:-}" ] &&
+        [ -n "${SCROLL_RELAY_PID:-}" ] && kill -0 "$SCROLL_RELAY_PID" 2>/dev/null; then
+        return
+    fi
+    stop_scroll_relay
+    [ -f "$APP_DIR/scroll-relay.js" ] || return 0
+    relay_prompt=""
+    if [ -z "$scroll_relay_prompted" ]; then
+        relay_prompt=prompt
+        scroll_relay_prompted=1
+    fi
+    REIMS_HOST_URL="$REIMS_HOST_URL" REIMS_TOKEN="$REIMS_TOKEN" /usr/bin/osascript -l JavaScript \
+        "$APP_DIR/scroll-relay.js" "$requested_relay" $relay_prompt >/dev/null 2>&1 &
+    SCROLL_RELAY_PID=$!
+    scroll_relay_generation="$requested_relay"
+}
+
 apply_host_config() {
     [ -n "$REIMS_HOST_URL" ] && [ -n "$REIMS_TOKEN" ] || return 0
-    cfg_json=$(curl -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null || true)
+    cfg_json=$(curl -q -4 --noproxy '10.0.2.2' -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null || true)
     sync_window_reporter "$cfg_json"
+    sync_scroll_relay "$cfg_json"
     [ -n "$cfg_json" ] || return 0
+    sync_key_remap "$cfg_json"
     if printf '%s' "$cfg_json" | grep -q '"clipboard_enabled"[[:space:]]*:[[:space:]]*false'; then
         clip_enabled="0"
     else
@@ -433,7 +460,7 @@ report_status() {
         fi
     fi
     timezone_applied=$(current_timezone)
-    if curl -fsS -m "${1:-3}" -X POST \
+    if curl -q -4 --noproxy '10.0.2.2' -fsS -m "${1:-3}" -X POST \
         -H "Authorization: Bearer $REIMS_TOKEN" \
         -H "Content-Type: application/json" \
         -d "{\"mount_mode\":\"$mount_mode\",\"sleep_active\":$sleep_active,\"agent_version\":__REIMS_AGENT_VERSION__,\"timezone_applied\":\"$timezone_applied\",\"timezone_helper_ready\":$timezone_helper_ready,\"timezone_error\":\"$timezone_error\",\"host_dns_active\":$host_dns_active,\"host_dns_config_stale\":$host_dns_config_stale,\"drop_mount_denied\":$drop_mount_denied}" \

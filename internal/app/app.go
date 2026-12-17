@@ -190,6 +190,7 @@ func (a *App) startup(ctx context.Context) {
 	needsSetup := a.needsSetup
 	a.mu.Unlock()
 	a.bindGuideEvents(ctx)
+	a.display.touch.recoverGestures()
 	a.startTray()
 	// Before first-run setup there is no chosen folder to open; CompleteSetup
 	// opens the one the user picks and starts plugins then.
@@ -323,6 +324,7 @@ func (a *App) shutdown(ctx context.Context) {
 
 	// Step 4: Tear down host infrastructure cleanly.
 	a.display.fullscreenHotkey.Close()
+	a.display.touch.close()
 	a.display.aspectLock.Close()
 	a.shutdownPlugins()
 	a.closePacketBridges()

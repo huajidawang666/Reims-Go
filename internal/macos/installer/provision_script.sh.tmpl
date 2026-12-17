@@ -222,6 +222,13 @@ if [ -f "$GT_SRC/${GT_PREFIX}config" ] && [ -f "$GT_SRC/${GT_PREFIX}guest-tools.
     mkdir -p "$GT_APP" "$H/ReimsShare" "$H/ReimsShareMount"
     cp "$GT_SRC/${GT_PREFIX}config" "$GT_APP/config"
     cp "$GT_SRC/${GT_PREFIX}guest-tools.sh" "$GT_APP/guest-tools.sh"
+    if [ -f "$GT_SRC/${GT_PREFIX}scroll-relay.js" ]; then
+        cp "$GT_SRC/${GT_PREFIX}scroll-relay.js" "$GT_APP/scroll-relay.js"
+    fi
+    if [ -f "$GT_SRC/${GT_PREFIX}Apply-Trackpad.command" ]; then
+        # A live bootinstalld run uses an empty D. Stage on its writable Data volume for next boot.
+        /bin/bash "$GT_SRC/${GT_PREFIX}Apply-Trackpad.command" --offline "${D:-/System/Volumes/Data}" "$GT_SRC" "$GT_PREFIX" || log "Optional touch receiver unavailable"
+    fi
     if [ -f "$GT_SRC/${GT_PREFIX}drop-resolve.js" ]; then
         cp "$GT_SRC/${GT_PREFIX}drop-resolve.js" "$GT_APP/drop-resolve.js"
         chmod 755 "$GT_APP/drop-resolve.js"

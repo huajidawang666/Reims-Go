@@ -31,10 +31,13 @@ type VMConfig struct {
 	DriveVolumes        map[string]string    `json:"drive_volumes,omitempty"`
 	SharedFolders       []SharedFolderConfig `json:"shared_folders,omitempty"`
 	GuestTimezone       string               `json:"guest_timezone,omitempty"`
-	ManagementOutPort   int                  `json:"management_out_port,omitempty"`
-	ManagementInPort    int                  `json:"management_in_port,omitempty"`
-	ManagementOutSock   string               `json:"management_out_sock,omitempty"`
-	ManagementInSock    string               `json:"management_in_sock,omitempty"`
+	// KeyRemap lists guest key remap presets (NormalizeKeyRemap). Absent
+	// means none: VMs from before the feature keep default key handling.
+	KeyRemap          []string `json:"key_remap,omitempty"`
+	ManagementOutPort int      `json:"management_out_port,omitempty"`
+	ManagementInPort  int      `json:"management_in_port,omitempty"`
+	ManagementOutSock string   `json:"management_out_sock,omitempty"`
+	ManagementInSock  string   `json:"management_in_sock,omitempty"`
 	// Runtime-only peer verification context for management relay connections (never persisted).
 	VMDir    string `json:"-"`
 	QEMUPath string `json:"-"`
@@ -48,11 +51,14 @@ type VMConfig struct {
 
 // GuestStatus summarizes live Guest Tools connection and capability state.
 type GuestStatus struct {
-	Connected           bool      `json:"connected"`
-	MountMode           string    `json:"mount_mode,omitempty"` // "webdav" | "sync"
-	DropMountDenied     bool      `json:"drop_mount_denied"`
-	PreventSleep        bool      `json:"prevent_sleep"`
-	SleepActive         bool      `json:"sleep_active"`
+	Connected       bool   `json:"connected"`
+	MountMode       string `json:"mount_mode,omitempty"` // "webdav" | "sync"
+	DropMountDenied bool   `json:"drop_mount_denied"`
+	PreventSleep    bool   `json:"prevent_sleep"`
+	SleepActive     bool   `json:"sleep_active"`
+	// TouchConsumer: the guest runs a touch-frame consumer (the multitouch
+	// driver is loaded), so the host may enable SetTouchRelay.
+	TouchConsumer       bool      `json:"touch_consumer,omitempty"`
 	AgentVersion        int       `json:"agent_version,omitempty"`
 	LastSeen            time.Time `json:"last_seen,omitempty"`
 	TimezoneApplied     string    `json:"timezone_applied,omitempty"`
@@ -202,6 +208,9 @@ func (s *Server) RegisterVM(cfg VMConfig) {
 		}
 		s.vms[key] = cur
 	} else if cur.token != cfg.Token {
+		s.dropTouchRelayLocked(key)
+		cur.touchReadyAt = time.Time{}
+		cur.touchConsumer = false
 		cur.dropShares.revokeClipboard()
 		s.clearVMClipFilesLocked(key)
 		cur.windowReportGen = 0
@@ -246,6 +255,7 @@ func (s *Server) RegisterVM(cfg VMConfig) {
 	cur.preventSleep = cfg.PreventSleep
 	cur.hostDNSEnabled = cfg.HostDNSEnabled
 	cur.guestTimezone = cfg.GuestTimezone
+	cur.keyRemap = keyRemapPairs(cfg.KeyRemap)
 	cur.driveSharingEnabled = cfg.DriveSharingEnabled
 	cur.sharedDriveRoots = driveRoots
 	cur.driveVolumeGUIDs = cloneStringMap(cfg.DriveVolumes)
@@ -310,6 +320,8 @@ func (s *Server) unregisterVMLocked(key string) {
 	if vm := s.vms[key]; vm != nil && vm.dropShares != nil {
 		vm.dropShares.clear()
 	}
+	s.dropScrollRelayLocked(key)
+	s.dropTouchRelayLocked(key)
 	delete(s.vms, key)
 	delete(s.davCache, key)
 	for davKey := range s.davCache {

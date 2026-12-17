@@ -1,0 +1,9 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": [
+    "huajidawang666"
+  ],
+  "zh": "Windows 上可在运行中 Intel 版 macOS 虚拟机的设置中查看 USB 设备，并把 U 盘、移动硬盘、键鼠、USB 无线网卡或蓝牙适配器等透传给虚拟机。透传经由运行时 reims-ctl 和 QEMU usb-host 完成，需要 UsbDk（可在 USB 设备面板中一键下载官方签名安装包安装或卸载，绝不默认安装），或用 Zadig 为设备换用 WinUSB 驱动；连接的设备会保存到虚拟机设置并在下次启动时自动连接。透传前会检查该设备是否为宿主唯一的键盘或指针设备（含其所连蓝牙适配器）、是否带有 Windows 正在使用的磁盘。需要声明 usb-host-win32-v1 的运行时，旧运行时下仅可查看。",
+  "en": "Inspect Windows USB devices in a running Intel macOS VM's settings and pass USB drives, keyboards, mice, USB Wi-Fi or Bluetooth adapters and other devices through to it. Passthrough goes through the runtime's reims-ctl and QEMU usb-host and needs UsbDk (installed or removed from the USB panel on request, from its signed official package, never by default), or the device switched to the WinUSB driver with Zadig; connected devices are saved to the VM's settings and reconnect at its next start. Passthrough is refused for the host's only keyboard or pointing device (including the Bluetooth adapter it sits behind) and for devices holding a disk Windows uses. Requires a runtime declaring usb-host-win32-v1; older runtimes can only list devices."
+}

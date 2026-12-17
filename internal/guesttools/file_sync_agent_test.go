@@ -96,6 +96,8 @@ urlencode() { printf '%s' "$1"; }
 hash_file() { printf 'digest\n'; }
 
 curl() {
+    [ "$1 $2 $3 $4" = '-q -4 --noproxy 10.0.2.2' ] || exit 1
+    shift 4
     method=GET
     limits=
     headers=

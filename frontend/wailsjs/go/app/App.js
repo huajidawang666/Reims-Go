@@ -30,6 +30,10 @@ export function AttachInstaller(arg1, arg2) {
   return window['go']['app']['App']['AttachInstaller'](arg1, arg2);
 }
 
+export function AttachUSBDevice(arg1, arg2, arg3) {
+  return window['go']['app']['App']['AttachUSBDevice'](arg1, arg2, arg3);
+}
+
 export function BrowsePluginMarket(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['BrowsePluginMarket'](arg1, arg2, arg3, arg4);
 }
@@ -258,6 +262,10 @@ export function GetVMInfo(arg1, arg2) {
   return window['go']['app']['App']['GetVMInfo'](arg1, arg2);
 }
 
+export function GetVMKeyRemap(arg1, arg2) {
+  return window['go']['app']['App']['GetVMKeyRemap'](arg1, arg2);
+}
+
 export function GetVMMacOS(arg1) {
   return window['go']['app']['App']['GetVMMacOS'](arg1);
 }
@@ -334,6 +342,10 @@ export function InstallRuntimeOnline(arg1) {
   return window['go']['app']['App']['InstallRuntimeOnline'](arg1);
 }
 
+export function InstallUsbDk() {
+  return window['go']['app']['App']['InstallUsbDk']();
+}
+
 export function InvokePluginCommand(arg1, arg2, arg3) {
   return window['go']['app']['App']['InvokePluginCommand'](arg1, arg2, arg3);
 }
@@ -372,6 +384,10 @@ export function ListRemoteRuntimes() {
 
 export function ListSnapshots(arg1, arg2) {
   return window['go']['app']['App']['ListSnapshots'](arg1, arg2);
+}
+
+export function ListUSBDevices(arg1, arg2) {
+  return window['go']['app']['App']['ListUSBDevices'](arg1, arg2);
 }
 
 export function MigrateDataRoot(arg1) {
@@ -472,6 +488,10 @@ export function ReadVMLogs(arg1, arg2, arg3) {
 
 export function RefreshHost() {
   return window['go']['app']['App']['RefreshHost']();
+}
+
+export function ReleaseUSBDevice(arg1, arg2, arg3) {
+  return window['go']['app']['App']['ReleaseUSBDevice'](arg1, arg2, arg3);
 }
 
 export function RemovePlugin(arg1, arg2) {
@@ -610,6 +630,10 @@ export function SetRuntimeChannel(arg1) {
   return window['go']['app']['App']['SetRuntimeChannel'](arg1);
 }
 
+export function SetTouchpadGestures(arg1) {
+  return window['go']['app']['App']['SetTouchpadGestures'](arg1);
+}
+
 export function SetVMAffinity(arg1, arg2, arg3) {
   return window['go']['app']['App']['SetVMAffinity'](arg1, arg2, arg3);
 }
@@ -620,6 +644,10 @@ export function SetVMDisplay(arg1, arg2, arg3) {
 
 export function SetVMDriveShareSettings(arg1, arg2, arg3) {
   return window['go']['app']['App']['SetVMDriveShareSettings'](arg1, arg2, arg3);
+}
+
+export function SetVMKeyRemap(arg1, arg2, arg3) {
+  return window['go']['app']['App']['SetVMKeyRemap'](arg1, arg2, arg3);
 }
 
 export function SetVMNote(arg1, arg2, arg3) {
@@ -692,6 +720,10 @@ export function TypeClipboard(arg1, arg2) {
 
 export function TypeText(arg1, arg2, arg3) {
   return window['go']['app']['App']['TypeText'](arg1, arg2, arg3);
+}
+
+export function UninstallUsbDk() {
+  return window['go']['app']['App']['UninstallUsbDk']();
 }
 
 export function UpgradeDiskToNVMe(arg1) {

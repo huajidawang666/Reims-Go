@@ -24,6 +24,7 @@ import (
 	"github.com/Nwflower/reims-go/internal/plugin"
 	"github.com/Nwflower/reims-go/internal/plugin/builtin"
 	rt "github.com/Nwflower/reims-go/internal/runtime"
+	"github.com/Nwflower/reims-go/internal/vmstart"
 )
 
 // requireMacOSEnabled refuses native macOS flows while the user has disabled
@@ -161,6 +162,9 @@ func (a *App) prepareManagedVMNetwork(ctx context.Context, name string, resume b
 	}
 	if !a.npcapPluginEnabled() {
 		return nil, networkmsg.Error("plugin_disabled", nil)
+	}
+	if err := vmstart.CheckStream(ctx, a.activeQemuPath(), nil); err != nil {
+		return nil, err
 	}
 	releaseGuard, err := packetbridge.AcquireBridgeStart()
 	if err != nil {

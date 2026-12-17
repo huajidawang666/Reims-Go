@@ -144,6 +144,37 @@ func normalizeHostFrames(frame []byte, mtu int) [][]byte {
 	return fragmentHostPacket(frame, p, mtu)
 }
 
+// repairCoalescedTCP 修正宿主网卡 RSC 合并后仍不超过 MTU 的 TCP 帧。Windows 合并接收段时只更新
+// IP 长度，TCP 校验和仍是首段的，网卡已校验过原始各段，所以只在校验和不符时重算，正常帧原样交付。
+func repairCoalescedTCP(frame []byte) {
+	if !validFrameType(frame) || binary.BigEndian.Uint16(frame[12:14]) == 0x0806 {
+		return
+	}
+	p, ok := parseHostIP(frame[14:])
+	if !ok || p.protocol != 6 || p.fragmented || p.end-p.header < 20 {
+		return
+	}
+	ip := frame[14 : 14+p.end]
+	if transportChecksumValid(ip, p) {
+		return
+	}
+	fixHostTransport(ip, p)
+}
+
+// transportChecksumValid 按伪首部校验 TCP 段的校验和。
+func transportChecksumValid(ip []byte, p hostIPPacket) bool {
+	data := ip[p.header:p.end]
+	var pseudo []byte
+	if p.version == 4 {
+		pseudo = append(pseudo, ip[12:20]...)
+		pseudo = append(pseudo, 0, p.protocol, byte(len(data)>>8), byte(len(data)))
+	} else {
+		pseudo = append(pseudo, ip[8:40]...)
+		pseudo = append(pseudo, 0, 0, byte(len(data)>>8), byte(len(data)), 0, 0, 0, p.protocol)
+	}
+	return frameSum(append(pseudo, data...)) == 0
+}
+
 func fixHostIPChecksum(ip []byte, p hostIPPacket) {
 	if p.version == 4 {
 		binary.BigEndian.PutUint16(ip[2:4], uint16(p.end))

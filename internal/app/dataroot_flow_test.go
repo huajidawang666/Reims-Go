@@ -285,6 +285,7 @@ func TestSetDataRootPreservesAllConfigFields(t *testing.T) {
 		GitHubMirrorEnabled:     true,
 		GitHubMirrorURL:         "https://mirror.example",
 		EnableHypervisorSwitch:  true,
+		TouchpadGestures:        true,
 		FullscreenHotkeyEnabled: true,
 		FullscreenHotkey:        "Ctrl+Alt+Enter",
 		AgentTakeoverPauseSec:   &pauseSec,

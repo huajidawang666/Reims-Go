@@ -200,6 +200,8 @@ unmount_shared_folder() {
 }
 urlencode() { printf '%s' "$1"; }
 curl() {
+    [ "$1 $2 $3 $4" = '-q -4 --noproxy 10.0.2.2' ] || exit 1
+    shift 4
     case "$*" in
         *'/v1/drop-events/ack') [ ! -e "$DROP_INJECT_LOCK" ] && [ "$8" = --data-binary ] && printf '%s' "$9" > ack ;;
         *)

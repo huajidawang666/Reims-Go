@@ -1,0 +1,7 @@
+{
+  "group": "fixes",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "Windows 无线桥接下，客体重复查询默认网关的 MAC 地址时，Reims 可用所选网卡已确认的网关地址向客体应答，缓解部分热点下 IPv4 无法连接的问题。",
+  "en": "When a guest repeatedly requests the default gateway’s MAC address on a Windows Wi-Fi bridge, Reims can answer from the selected adapter’s confirmed neighbor entry to restore IPv4 connectivity on affected hotspots."
+}

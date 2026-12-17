@@ -199,6 +199,19 @@ export const AppSettingsPage: React.FC<Props> = ({
                   />
                 </div>
               </div>}
+              {caps.touchpad_gestures && <div className="row">
+                <div className="row-main">
+                  <div className="row-title">{tr('touchpadGesturesTitle')}</div>
+                  <div className="row-sub">{tr('touchpadGesturesDesc')}</div>
+                </div>
+                <div className="row-right">
+                  <Switch
+                    label={tr('touchpadGesturesTitle')}
+                    checked={!!config.touchpad_gestures}
+                    onChange={(checked) => guard(() => api.SetTouchpadGestures(checked))()}
+                  />
+                </div>
+              </div>}
               {caps.fullscreen_hotkey && <HotkeySettingRow
                 config={config}
                 locale={locale}

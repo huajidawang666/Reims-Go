@@ -122,7 +122,7 @@ sync_files() {
 }
 
 sync_request() {
-    curl -H "Authorization: Bearer $REIMS_TOKEN" "$@"
+    curl -q -4 --noproxy '10.0.2.2' -H "Authorization: Bearer $REIMS_TOKEN" "$@"
 }
 
 sync_header() {

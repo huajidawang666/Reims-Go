@@ -89,7 +89,7 @@ func TestGuestAgentTextInjection(t *testing.T) {
 			if err := json.Unmarshal(read("test-ack.json"), &ack); err != nil {
 				t.Fatal(err)
 			}
-			if ack.Path != "/usr/bin/curl" || !slices.Equal(ack.Args, []string{"-fsS", "-m", "10", "-X", "POST", "-K", "-"}) ||
+			if ack.Path != "/usr/bin/curl" || !slices.Equal(ack.Args, []string{"-q", "-4", "--noproxy", "10.0.2.2", "-fsS", "-m", "10", "-X", "POST", "-K", "-"}) ||
 				!strings.Contains(ack.Config, `url = "http://stub/v1/text-input/ack?id=7"`) ||
 				!strings.Contains(ack.Config, `header = "Authorization: Bearer fixture-token"`) {
 				t.Fatalf("unexpected ACK request: %+v", ack)

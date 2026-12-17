@@ -132,6 +132,7 @@ func (p *vmPoller) tick(ctx context.Context) {
 	if ib != nil {
 		ib.SetTargets(imeTargets(vms))
 	}
+	a.syncTouchRelay(vms, gt)
 	if svc := a.getInputService(); svc != nil {
 		var targets []host.IMETarget
 		for _, vm := range vms {

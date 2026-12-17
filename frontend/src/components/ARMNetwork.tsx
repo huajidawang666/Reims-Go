@@ -78,7 +78,7 @@ export function ARMNetwork({ name, locale, disabled, saved = '', onDraft, onSave
     const adapter = adapters?.find(item => item.guid === saved)
     return <SetGroup>
       <SetRow title={t(locale, 'networkTitle')} desc={t(locale, 'armNetworkLocked')}
-        control={<span>{saved ? [t(locale, 'networkBridge'), adapter?.name].filter(Boolean).join(' · ') : t(locale, 'networkNAT')}</span>} />
+        control={<span>{saved ? [adapter ? t(locale, adapter.wireless ? 'bridgeWireless' : 'bridgeWired') : t(locale, 'networkBridge'), adapter?.name, adapters && adapter?.status !== 'Up' && t(locale, 'bridgeDisconnected')].filter(Boolean).join(' · ') : t(locale, 'networkNAT')}</span>} />
       <NetworkErrorNotice error={error} locale={locale} />
     </SetGroup>
   }
@@ -100,7 +100,7 @@ export function ARMNetwork({ name, locale, disabled, saved = '', onDraft, onSave
           {adapters?.map(adapter => <label className="bridge-adapter" key={adapter.guid}>
             <input type="radio" name={`arm-uplink-${name}`} checked={adapter.guid === uplink} disabled={locked || adapter.status !== 'Up'}
               onChange={() => { setUplink(adapter.guid); setError(null) }} />
-            <span><strong>{adapter.name}</strong><span className="srow-desc">{adapter.description}</span>
+            <span><strong>{adapter.name} · {t(locale, adapter.wireless ? 'bridgeWireless' : 'bridgeWired')}</strong><span className="srow-desc">{adapter.description}</span>
               <span className="srow-desc">{adapter.status === 'Up' ? `${t(locale, 'bridgeConnected')} · ${adapter.speed}` : t(locale, 'bridgeDisconnected')}</span></span>
           </label>)}
         </div>} />

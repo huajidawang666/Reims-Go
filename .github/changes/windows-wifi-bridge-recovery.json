@@ -1,0 +1,7 @@
+{
+  "group": "fixes",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "Npcap 桥接在 Wi-Fi 断开、切换网络或宿主休眠恢复后会自动重连原网卡，不再需要重启虚拟机；绑定 Hyper-V 外部交换机的网卡同样适用。Intel 与 ARM64 虚拟机在启动桥接前都会检查运行时是否支持 stream 网络，不支持时提示改用 NAT 或更新运行时。网络设置中区分有线桥接与 Wi-Fi 桥接。",
+  "en": "Npcap bridging now reconnects to the same adapter after Wi-Fi drops, network changes or host sleep, without restarting the VM, including adapters bound to a Hyper-V external switch. Intel and ARM64 VMs both check that the runtime supports stream networking before bridging and suggest NAT or a runtime update otherwise. Network settings now distinguish wired and Wi-Fi bridging."
+}

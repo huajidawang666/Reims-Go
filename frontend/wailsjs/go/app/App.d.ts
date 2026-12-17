@@ -29,6 +29,8 @@ export function AttachGuestTools(arg1:string):Promise<void>;
 
 export function AttachInstaller(arg1:string,arg2:string):Promise<string>;
 
+export function AttachUSBDevice(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function BrowsePluginMarket(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<market.MarketBrowseResult>;
 
 export function CanOpenQQGroup():Promise<boolean>;
@@ -143,6 +145,8 @@ export function GetVMEndpointCommand(arg1:string,arg2:string,arg3:string):Promis
 
 export function GetVMInfo(arg1:string,arg2:string):Promise<driver.VMInfo>;
 
+export function GetVMKeyRemap(arg1:string,arg2:string):Promise<app.VMKeyRemapStatus>;
+
 export function GetVMMacOS(arg1:string):Promise<string>;
 
 export function GetVMNetworkPlan(arg1:string,arg2:string,arg3:string):Promise<app.VMNetworkPlan>;
@@ -181,6 +185,8 @@ export function InstallRuntimeArchive(arg1:string):Promise<runtime.Installed>;
 
 export function InstallRuntimeOnline(arg1:string):Promise<string>;
 
+export function InstallUsbDk():Promise<void>;
+
 export function InvokePluginCommand(arg1:string,arg2:string,arg3:Record<string, any>):Promise<any>;
 
 export function LinkPluginDev(arg1:string):Promise<plugin.PluginInfo>;
@@ -200,6 +206,8 @@ export function ListPlugins():Promise<Array<plugin.PluginInfo>>;
 export function ListRemoteRuntimes():Promise<Array<runtime.Remote>>;
 
 export function ListSnapshots(arg1:string,arg2:string):Promise<Array<driver.DiskSnapshot>>;
+
+export function ListUSBDevices(arg1:string,arg2:string):Promise<app.USBDeviceList>;
 
 export function MigrateDataRoot(arg1:string):Promise<void>;
 
@@ -250,6 +258,8 @@ export function QuitApp():Promise<void>;
 export function ReadVMLogs(arg1:string,arg2:string,arg3:boolean):Promise<string>;
 
 export function RefreshHost():Promise<void>;
+
+export function ReleaseUSBDevice(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function RemovePlugin(arg1:string,arg2:boolean):Promise<void>;
 
@@ -319,11 +329,15 @@ export function SetQEMUASLR(arg1:boolean):Promise<void>;
 
 export function SetRuntimeChannel(arg1:string):Promise<void>;
 
+export function SetTouchpadGestures(arg1:boolean):Promise<void>;
+
 export function SetVMAffinity(arg1:string,arg2:string,arg3:app.VMAffinityUpdate):Promise<app.VMAffinityStatus>;
 
 export function SetVMDisplay(arg1:string,arg2:string,arg3:string):Promise<app.VMDisplayStatus>;
 
 export function SetVMDriveShareSettings(arg1:string,arg2:boolean,arg3:Array<string>):Promise<app.DriveShareSettings>;
+
+export function SetVMKeyRemap(arg1:string,arg2:string,arg3:Array<string>):Promise<app.VMKeyRemapStatus>;
 
 export function SetVMNote(arg1:string,arg2:string,arg3:string):Promise<void>;
 
@@ -360,6 +374,8 @@ export function ToggleVMFullscreen(arg1:string,arg2:string):Promise<boolean>;
 export function TypeClipboard(arg1:string,arg2:string):Promise<number>;
 
 export function TypeText(arg1:string,arg2:string,arg3:string):Promise<number>;
+
+export function UninstallUsbDk():Promise<void>;
 
 export function UpgradeDiskToNVMe(arg1:string):Promise<void>;
 

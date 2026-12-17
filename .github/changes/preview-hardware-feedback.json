@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "修复开启防止睡眠时跳过多指转发的问题。虚拟机通用设置将按键映射置于 USB 列表之前，显示 UsbDk 下载进度和设备切换风险，交还设备后自动重试识别。说明桥接模式的管理网卡用途。新装和升级均保留原有默认值与用户选择。",
+  "en": "Allow multi-finger forwarding while the guest sleep guard is active. General settings show key mapping above USB devices, report UsbDk download progress, explain handoff risks and retry detection after release. Clarify the management adapter in bridge mode. Defaults and existing preferences are unchanged."
+}

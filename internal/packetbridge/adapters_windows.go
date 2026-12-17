@@ -85,6 +85,18 @@ func isWirelessIfRow(row *mibIfRow2) bool {
 		row.PhysicalMediumType == ndisPhysMedWirelessLan
 }
 
+func wirelessNetwork(guid string, index int) (string, bool) {
+	want, err := windows.GUIDFromString(guid)
+	if err != nil {
+		return "", false
+	}
+	row, err := readInterfaceRow(index)
+	if err != nil || row.InterfaceGuid != want || row.OperStatus != ifOperStatusUp || !isWirelessIfRow(row) {
+		return "", false
+	}
+	return fmt.Sprintf("%s/%x", row.NetworkGuid.String(), row.PhysicalAddress[:6]), true
+}
+
 func formatLinkSpeed(bitsPerSec uint64) string {
 	if bitsPerSec == 0 || bitsPerSec == ^uint64(0) {
 		return "0 Mbps"

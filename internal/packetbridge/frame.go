@@ -16,6 +16,7 @@ type translator struct {
 	mu           sync.RWMutex
 	addresses    map[netip.Addr]struct{}
 	order        []netip.Addr
+	gatewayProbe gatewayProbe
 }
 
 func newTranslator(guest, host net.HardwareAddr, translateMAC bool) *translator {
@@ -174,6 +175,13 @@ func (t *translator) inbound(frame []byte) ([]byte, bool) {
 			return nil, false
 		}
 		deliver = multicast || t.owns(frame[38:42])
+		if deliver && validARP(frame) && frame[21] == 2 && bytes.Equal(frame[32:38], t.host) {
+			t.mu.Lock()
+			if bytes.Equal(frame[28:32], t.gatewayProbe.target[:]) {
+				t.gatewayProbe = gatewayProbe{}
+			}
+			t.mu.Unlock()
+		}
 	case 0x0800:
 		if len(frame) < 34 {
 			return nil, false

@@ -95,6 +95,7 @@ const (
 	viewerWmMiddleDown     = 0x0207
 	viewerWmMiddleUp       = 0x0208
 	viewerWmMouseWheel     = 0x020a
+	viewerWmMouseHWheel    = 0x020e
 	viewerWmCaptureChanged = 0x0215
 	viewerWmEnterSizeMove  = 0x0231
 	viewerWmExitSizeMove   = 0x0232

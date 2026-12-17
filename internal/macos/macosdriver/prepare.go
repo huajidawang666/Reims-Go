@@ -130,6 +130,9 @@ func (d *ReimsMacOSDriver) startWithHost(ctx context.Context, req driver.StartRe
 		startLog(stderr, "[plugin] "+warning)
 	}
 	c.Env = append(c.Env, reconciled.Env...)
+	if cfg.TouchpadGestures && !headless && active.Manifest.HasCapability("trackpad-opencore-v1") && (req.ActivePlugins == nil || req.ActivePlugins[builtin.IDGuestTools]) {
+		c.Env = append(c.Env, "REIMS_CTL_TRACKPAD=1")
+	}
 	var nativeAspectLock bool
 	if !headless {
 		nativeAspectLock, err = PrepareColdStartDisplay(ctx, c, &cur, rep.Displays, vmstart.LineWriter(func(line string) { startLog(stdout, line) }))

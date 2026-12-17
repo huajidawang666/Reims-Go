@@ -70,7 +70,7 @@ function postReport(url, token, generation, window) {
     const input = $.NSPipe.pipe
     const output = $.NSPipe.pipe
     task.launchPath = '/usr/bin/curl'
-    task.arguments = $(['-q', '--noproxy', '*', '-sm', '1', '-o', '/dev/null', '-w', '%{http_code}', '-K', '-'])
+    task.arguments = $(['-q', '-4', '--noproxy', '*', '-sm', '1', '-o', '/dev/null', '-w', '%{http_code}', '-K', '-'])
     task.standardInput = input
     task.standardOutput = output
     task.standardError = $.NSFileHandle.fileHandleWithNullDevice

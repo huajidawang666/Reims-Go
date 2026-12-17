@@ -38,19 +38,25 @@ type Config struct {
 
 // uplinkHub 按物理出口共享单一 Npcap 捕获句柄与事件驱动收包协程，避免多台 VM 复制 N 份内核流量。
 type uplinkHub struct {
-	key      string
-	guid     string
-	wireless bool
-	hostMAC  net.HardwareAddr
-	capture  *capture
-	host     *hostLink
-	hostSend chan hostPacket
-	ctx      context.Context
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
-	mu         sync.RWMutex
-	bridges    map[*Bridge]bool
-	bridgeSnap atomic.Pointer[[]*Bridge]
+	key  string
+	guid string
+	// captureGUID is the NPF device actually opened. A Hyper-V external
+	// switch moves it to the vEthernet adapter instead of the physical one.
+	captureGUID string
+	wireless    bool
+	linkMu      sync.RWMutex // protects link replacement against guest sends and new attachments
+	index       int
+	network     string
+	hostMAC     net.HardwareAddr
+	capture     *capture
+	host        *hostLink
+	hostSend    chan hostPacket
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
+	mu          sync.RWMutex
+	bridges     map[*Bridge]bool
+	bridgeSnap  atomic.Pointer[[]*Bridge]
 	// refs 由 hubRegistry 保护，包含正在创建监听端点、尚未挂载的桥接。
 	refs int
 }
@@ -135,17 +141,19 @@ func acquireHub(guid string, index int, wirelessOverride *bool) (*uplinkHub, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	h := &uplinkHub{
-		key:      key,
-		guid:     guid,
-		wireless: wireless,
-		hostMAC:  append(net.HardwareAddr(nil), iface.HardwareAddr...),
-		capture:  cap,
-		host:     newHostLink(iface.Interface),
-		hostSend: make(chan hostPacket, bridgeSendQueueSize),
-		ctx:      ctx,
-		cancel:   cancel,
-		bridges:  map[*Bridge]bool{},
-		refs:     1,
+		key:         key,
+		guid:        guid,
+		captureGUID: iface.captureGUID,
+		wireless:    wireless,
+		index:       index,
+		hostMAC:     append(net.HardwareAddr(nil), iface.HardwareAddr...),
+		capture:     cap,
+		host:        newHostLink(iface.Interface),
+		hostSend:    make(chan hostPacket, bridgeSendQueueSize),
+		ctx:         ctx,
+		cancel:      cancel,
+		bridges:     map[*Bridge]bool{},
+		refs:        1,
 	}
 
 	hubRegistry.Lock()
@@ -230,14 +238,16 @@ func (h *uplinkHub) snapshotBridges() []*Bridge {
 
 func (h *uplinkHub) receive() {
 	defer h.wg.Done()
+	var checked int64
 	for {
 		if h.ctx.Err() != nil {
 			return
 		}
-		if err := h.capture.wait(h.ctx); err != nil {
-			if h.ctx.Err() != nil {
+		if err := h.capture.wait(h.ctx); err != nil || h.linkChanged(&checked) {
+			if !h.recoverLink() {
 				return
 			}
+			continue
 		}
 		for {
 			if h.ctx.Err() != nil {
@@ -245,12 +255,9 @@ func (h *uplinkHub) receive() {
 			}
 			frame, err := h.capture.read()
 			if err != nil {
-				select {
-				case <-h.ctx.Done():
+				if !h.recoverLink() {
 					return
-				case <-time.After(time.Second):
 				}
-				_ = h.capture.reopen()
 				break
 			}
 			if frame == nil {
@@ -293,6 +300,30 @@ func (h *uplinkHub) dispatchInbound(frame []byte) {
 	}
 	for _, b := range bridges {
 		if packet, ok := b.translator.inbound(frame); ok {
+			// Npcap can see several received TCP segments as one Windows RSC
+			// packet. The QEMU stream carries no offload metadata. Re-segment
+			// only oversized TCP payloads, preserving normal wire checksums.
+			if len(packet) > 14+1500 {
+				mtu := 1500
+				if h.host != nil && h.host.mtu >= 68 {
+					mtu = min(mtu, h.host.mtu)
+				}
+				if p, valid := parseHostIP(packet[14:]); valid && p.protocol == 6 && !p.fragmented && p.end > mtu {
+					segments := normalizeHostFrames(packet, mtu)
+					if len(segments) == 0 {
+						b.dropped.Add(1)
+					}
+					for _, seg := range segments {
+						b.enqueue(seg)
+						b.received.Add(1)
+					}
+					continue
+				}
+			}
+			// RSC can also merge segments into a frame that still fits the MTU,
+			// leaving the first segment's TCP checksum; the guest would drop it
+			// and wait for a retransmission.
+			repairCoalescedTCP(packet)
 			b.enqueue(packet)
 			b.received.Add(1)
 		}
@@ -354,6 +385,7 @@ func Open(cfg Config) (*Bridge, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	hub.linkMu.RLock()
 	b := &Bridge{
 		cfg:        cfg,
 		translator: newTranslator(guest, hub.hostMAC, hub.wireless),
@@ -364,6 +396,7 @@ func Open(cfg Config) (*Bridge, error) {
 		sendCh:     make(chan []byte, bridgeSendQueueSize),
 	}
 	attachBridge(hub, b)
+	hub.linkMu.RUnlock()
 	b.wg.Add(2)
 	go b.accept()
 	go b.writeGuest()
@@ -487,24 +520,32 @@ func (b *Bridge) readGuest(conn net.Conn) {
 		if _, err := io.ReadFull(br, frame); err != nil {
 			return
 		}
-		if b.translator == nil || !bytes.Equal(frame[6:12], b.translator.guest) {
-			continue
+		b.sendGuestFrame(frame)
+	}
+}
+
+func (b *Bridge) sendGuestFrame(frame []byte) {
+	if b.hub == nil {
+		return
+	}
+	b.hub.linkMu.RLock()
+	defer b.hub.linkMu.RUnlock()
+	if b.translator == nil || !bytes.Equal(frame[6:12], b.translator.guest) {
+		return
+	}
+	b.translator.learnGuest(frame)
+	if b.hub.forwardLocal(b, frame) || b.hub.forwardHost(b, frame) {
+		return
+	}
+	if b.hub.wireless && validARP(frame) && frame[21] == 1 && b.hub.host != nil {
+		if reply := b.translator.gatewayReply(frame, b.hub.host.index, time.Now(), gatewayNeighbor); reply != nil {
+			b.enqueue(reply)
+			b.received.Add(1)
 		}
-		b.translator.learnGuest(frame)
-		if b.hub != nil && b.hub.forwardLocal(b, frame) {
-			continue
-		}
-		if b.hub != nil && b.hub.forwardHost(b, frame) {
-			continue
-		}
-		packet, ok := b.translator.outbound(frame)
-		if !ok {
-			continue
-		}
-		if b.hub != nil && b.hub.capture != nil {
-			if err := b.hub.capture.write(packet); err == nil {
-				b.sent.Add(1)
-			}
+	}
+	if packet, ok := b.translator.outbound(frame); ok && b.hub.capture != nil {
+		if err := b.hub.capture.write(packet); err == nil {
+			b.sent.Add(1)
 		}
 	}
 }

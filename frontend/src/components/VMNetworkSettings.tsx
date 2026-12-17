@@ -81,9 +81,11 @@ export function VMNetworkSettings({ name, locale, running, disabled, stagedDirty
   const changed = state && (mode !== state.mode || (mode === 'bridge' && uplink !== state.uplink_guid))
   const canRepair = state && (state.mode === 'bridge' || state.recovery_pending)
   const adapters = state?.adapters ?? []
+  const current = adapters.find(item => item.guid === state?.uplink_guid)
   const status = !state ? tr('bridgeLoading')
     : state.mode === 'bridge'
-      ? state.ready ? tr('bridgeReady') : tr('bridgeNeedsRepair')
+      ? [current && tr(current.wireless ? 'bridgeWireless' : 'bridgeWired'), current?.name,
+        current?.status !== 'Up' ? tr('bridgeDisconnected') : state.ready ? tr('bridgeReady') : tr('bridgeNeedsRepair')].filter(Boolean).join(' · ')
       : state.mode === 'nat' ? tr('networkNAT') : state.mode === 'off' ? tr('off') : tr('bridgeCustom')
 
   return (
@@ -113,7 +115,7 @@ export function VMNetworkSettings({ name, locale, running, disabled, stagedDirty
                 <label key={adapter.guid} className="bridge-adapter">
                   <input type="radio" name={`bridge-uplink-${name}`} value={adapter.guid} checked={adapter.guid === uplink} disabled={adapter.status !== 'Up'} onChange={() => setUplink(adapter.guid)} />
                   <span>
-                    <strong>{adapter.name}</strong>
+                    <strong>{adapter.name} · {tr(adapter.wireless ? 'bridgeWireless' : 'bridgeWired')}</strong>
                     <span className="srow-desc">{adapter.description}</span>
                     <span className="srow-desc">{adapter.status === 'Up' ? tr('bridgeConnected') : tr('bridgeDisconnected')} · {adapter.speed}</span>
                   </span>

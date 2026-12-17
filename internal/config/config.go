@@ -40,6 +40,7 @@ type Config struct {
 	// default; toggling this preference alone never alters Windows boot config.
 	EnableHypervisorSwitch bool `json:"enable_hypervisor_switch,omitempty"`
 
+	TouchpadGestures        bool   `json:"touchpad_gestures,omitempty"`
 	FullscreenHotkeyEnabled bool   `json:"fullscreen_hotkey_enabled,omitempty"`
 	FullscreenHotkey        string `json:"fullscreen_hotkey,omitempty"`
 

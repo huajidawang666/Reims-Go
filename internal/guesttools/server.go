@@ -105,6 +105,7 @@ type registeredVM struct {
 	hostDNSReported      bool
 	hostDNSConfigStale   bool
 	guestTimezone        string
+	keyRemap             string // keyRemapPairs encoding served as "key_remap"
 	timezoneApplied      string
 	timezoneHelperReady  bool
 	timezoneError        string
@@ -118,6 +119,8 @@ type registeredVM struct {
 	mountMode            string
 	dropMountDenied      bool
 	sleepActive          bool
+	touchConsumer        bool      // the guest can take /v1/touch-stream frames
+	touchReadyAt         time.Time // independent privileged receiver, not the login agent
 	agentVersion         int
 	lastSeen             time.Time
 	windowReportGen      uint64
@@ -159,6 +162,10 @@ type Server struct {
 	folderGeneration uint64
 	registrationGen  uint64
 	nextWindowGen    uint64
+	nextScrollGen    uint64
+	scrollRelays     map[string]*scrollRelay
+	nextTouchGen     uint64
+	touchRelays      map[string]*touchRelay
 	dynamicRoutes    map[string]http.HandlerFunc
 	clipboardActive  bool
 	globalClipPolicy ClipboardPolicy
@@ -245,6 +252,10 @@ func (s *Server) Start(preferredPort int) (int, error) {
 	mux.HandleFunc("/v1/ping", s.handlePing)
 	mux.HandleFunc("/v1/config", s.handleConfig)
 	mux.HandleFunc(activeWindowPath, s.handleActiveWindow)
+	mux.HandleFunc(scrollStreamPath, s.handleScrollStream)
+	mux.HandleFunc(scrollStatusPath, s.handleScrollStatus)
+	mux.HandleFunc(touchStreamPath, s.handleTouchStream)
+	mux.HandleFunc(touchReadyPath, s.handleTouchReady)
 	mux.HandleFunc("/v1/folders", s.handleFolders)
 	mux.HandleFunc("/v1/status", s.handleStatus)
 	mux.HandleFunc("/v1/dns-query", s.handleDNSQuery)
@@ -375,6 +386,7 @@ func (s *Server) Status(vmName string, maxAge time.Duration) GuestStatus {
 		DropMountDenied:     freshStatus && vm.dropMountDenied,
 		PreventSleep:        vm.preventSleep,
 		SleepActive:         connected && vm.sleepActive,
+		TouchConsumer:       freshStatus && (vm.touchConsumer || s.touchReadyLocked(vm)),
 		AgentVersion:        vm.agentVersion,
 		LastSeen:            vm.lastSeen,
 		TimezoneApplied:     timezone,
@@ -411,6 +423,10 @@ func (s *Server) authenticate(r *http.Request) *registeredVM {
 }
 
 func (s *Server) authenticateToken(tok string) *registeredVM {
+	return s.lookupToken(tok, true)
+}
+
+func (s *Server) lookupToken(tok string, markSeen bool) *registeredVM {
 	if tok == "" {
 		return nil
 	}
@@ -418,7 +434,9 @@ func (s *Server) authenticateToken(tok string) *registeredVM {
 	defer s.mu.Unlock()
 	for _, vm := range s.vms {
 		if len(vm.token) == len(tok) && subtle.ConstantTimeCompare([]byte(vm.token), []byte(tok)) == 1 {
-			vm.lastSeen = time.Now()
+			if markSeen {
+				vm.lastSeen = time.Now()
+			}
 			// A snapshot of the plain fields only: copying *vm would copy
 			// injectMu and alias the text queues. Handlers that need the
 			// queues look the live VM up again by name under s.mu.
@@ -433,6 +451,7 @@ func (s *Server) authenticateToken(tok string) *registeredVM {
 				preventSleep:        vm.preventSleep,
 				hostDNSEnabled:      vm.hostDNSEnabled,
 				guestTimezone:       vm.guestTimezone,
+				keyRemap:            vm.keyRemap,
 				driveSharingEnabled: vm.driveSharingEnabled,
 				sharedDriveRoots:    cloneStringMap(vm.sharedDriveRoots),
 				driveVolumeGUIDs:    cloneStringMap(vm.driveVolumeGUIDs),
@@ -489,10 +508,13 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"vm":                       vm.name,
 		"window_report_generation": vm.windowReportGen,
+		"scroll_relay_generation":  s.scrollRelayGeneration(vm.key, vm.token),
+		"touch_relay_generation":   s.touchRelayGeneration(vm.key, vm.token),
 		"prevent_sleep":            vm.preventSleep,
 		"webdav_drop_path":         "/dav-drop/" + vm.name + "/",
 		"host_dns_enabled":         vm.hostDNSEnabled,
 		"timezone":                 effectiveTimezone(vm.guestTimezone),
+		"key_remap":                vm.keyRemap,
 		"webdav_path":              "/dav/" + vm.name + "/",
 		"shared_drives":            enabledDriveLetters(vm),
 		"shared_folders_count":     len(vm.resolvedFolders),
@@ -526,6 +548,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		TimezoneError       string `json:"timezone_error"`
 		HostDNSActive       *bool  `json:"host_dns_active"`
 		HostDNSConfigStale  bool   `json:"host_dns_config_stale"`
+		TouchConsumer       bool   `json:"touch_consumer"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
@@ -548,6 +571,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		cur.dropMountDenied = req.DropMountDenied
 		cur.sleepActive = req.SleepActive
+		cur.touchConsumer = req.TouchConsumer
 		cur.hostDNSReported = req.HostDNSActive != nil
 		cur.hostDNSActive = cur.hostDNSReported && *req.HostDNSActive
 		cur.hostDNSConfigStale = req.HostDNSConfigStale

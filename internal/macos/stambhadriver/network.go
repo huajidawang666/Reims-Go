@@ -6,13 +6,8 @@ import (
 	"errors"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"slices"
-	"strings"
-	"time"
 
-	"github.com/Nwflower/reims-go/internal/host"
 	"github.com/Nwflower/reims-go/internal/vmstart"
 )
 
@@ -50,14 +45,8 @@ func (d *StambhaDriver) planBridge(ctx context.Context, profile stambhaProfile, 
 	if err != nil || len(mac) != 6 || mac[0]&3 != 2 {
 		return nil, errors.New("invalid ARM bridge MAC address")
 	}
-	probe, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(probe, plan.Exe, "-netdev", "help")
-	host.HideConsole(cmd)
-	cmd.Env = env
-	output, err := cmd.CombinedOutput()
-	if err != nil || !slices.Contains(strings.Fields(string(output)), "stream") {
-		return nil, errors.New("ARM runtime lacks QEMU stream networking; select NAT or update the runtime")
+	if err := vmstart.CheckStream(ctx, plan.Exe, env); err != nil {
+		return nil, err
 	}
 	cache, _ := os.UserCacheDir()
 	cfg := d.config()

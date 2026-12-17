@@ -70,6 +70,86 @@ func assertTransportChecksum(t *testing.T, ip []byte, version, protocol byte, he
 	}
 }
 
+func TestExternalCoalescedTCPToGuest(t *testing.T) {
+	for _, wireless := range []bool{true, false} {
+		for _, version := range []byte{4, 6} {
+			h, b := testHostHub(t, wireless)
+			frame := testHostIPFrame(version, 6, 5100)
+			frame[11] = 0x77 // external router, not the host
+			if wireless {
+				copy(frame[:6], h.hostMAC)
+			}
+			header := 20
+			if version == 6 {
+				header = 40
+			}
+			if version == 4 {
+				b.translator.learn(frame[30:34])
+			} else {
+				b.translator.learn(frame[38:54])
+			}
+			h.dispatchInbound(frame)
+			var data []byte
+			for len(b.sendCh) > 0 {
+				seg := <-b.sendCh
+				if len(seg) > 1514 || !bytes.Equal(seg[:6], b.translator.guest) {
+					t.Fatal("invalid guest Ethernet segment")
+				}
+				assertTransportChecksum(t, seg[14:], version, 6, header)
+				tcp := seg[14+header:]
+				if binary.BigEndian.Uint32(tcp[4:8]) != 1000+uint32(len(data)) {
+					t.Fatal("TCP sequence discontinuity")
+				}
+				data = append(data, tcp[32:]...)
+			}
+			if !bytes.Equal(data, frame[14+header+32:]) {
+				t.Fatal("incomplete TCP payload")
+			}
+		}
+	}
+}
+
+// RSC 合并出的帧不超过 MTU 时也带着首段的校验和：桥接要重算后交给客体，正常帧不改动。
+func TestSmallCoalescedTCPGetsItsChecksumRepaired(t *testing.T) {
+	for _, wireless := range []bool{true, false} {
+		for _, version := range []byte{4, 6} {
+			h, b := testHostHub(t, wireless)
+			frame := testHostIPFrame(version, 6, 574)
+			frame[11] = 0x77 // external router, not the host
+			if wireless {
+				copy(frame[:6], h.hostMAC)
+			}
+			header := 20
+			if version == 6 {
+				header = 40
+			}
+			if version == 4 {
+				b.translator.learn(frame[30:34])
+			} else {
+				b.translator.learn(frame[38:54])
+			}
+			for i := range 574 {
+				frame[14+header+32+i] = byte(i)
+			}
+			p, _ := parseHostIP(frame[14:])
+			fixHostTransport(frame[14:], p)
+			valid := append([]byte(nil), frame...)
+			h.dispatchInbound(valid)
+			if got := <-b.sendCh; !bytes.Equal(got[12:], valid[12:]) {
+				t.Fatal("a valid frame was changed")
+			}
+			stale := append([]byte(nil), frame...)
+			stale[14+header+16] ^= 0x5a // the first segment's checksum, as RSC leaves it
+			h.dispatchInbound(stale)
+			got := <-b.sendCh
+			if len(got) != len(frame) || !bytes.Equal(got[14+header+32:], frame[14+header+32:]) {
+				t.Fatal("coalesced payload changed")
+			}
+			assertTransportChecksum(t, got[14:], version, 6, header)
+		}
+	}
+}
+
 func TestHostOffloadRepairsChecksumsWithoutChangingOriginal(t *testing.T) {
 	for _, version := range []byte{4, 6} {
 		for _, protocol := range []byte{6, 17} {

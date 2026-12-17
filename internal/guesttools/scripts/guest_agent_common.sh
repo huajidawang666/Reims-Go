@@ -35,6 +35,10 @@ DROP_EVENTS_PID=""
 CLIPBOARD_PID=""
 WINDOW_REPORTER_PID=""
 window_report_generation=""
+SCROLL_RELAY_PID=""
+scroll_relay_generation=""
+# Ask for Accessibility at most once per agent run.
+scroll_relay_prompted=""
 FILE_SYNC_PID=""
 FILE_SYNC_DONE="$TMP_DIR/file-sync.done"
 __REIMS_TIMEZONE_AGENT__
@@ -46,6 +50,106 @@ stop_window_reporter() {
     fi
     WINDOW_REPORTER_PID=""
     window_report_generation=""
+}
+
+stop_scroll_relay() {
+    if [ -n "${SCROLL_RELAY_PID:-}" ]; then
+        pkill -P "$SCROLL_RELAY_PID" 2>/dev/null || true
+        kill "$SCROLL_RELAY_PID" 2>/dev/null || true
+        wait "$SCROLL_RELAY_PID" 2>/dev/null || true
+    fi
+    SCROLL_RELAY_PID=""
+    scroll_relay_generation=""
+}
+
+# Key remaps the host asks for ("src:dst,..." in decimal HID usages), merged
+# into hidutil's UserKeyMapping: entries this agent set before, or whose
+# source the request now maps, are replaced; the user's own are kept.
+# hidutil's mapping lasts until logout, so the agent takes its entries back
+# when it exits.
+key_remap_owned=""
+key_remap_applied=""
+key_remap_synced=""
+
+apply_key_remap() {
+    current=$(/usr/bin/hidutil property --get UserKeyMapping 2>/dev/null) || return 1
+    plan=$(printf '%s\n' "$current" | LC_ALL=C awk -v owned="$key_remap_owned" -v want="$1" '
+        function number(value,    i, n, digit) {
+            if (value ~ /^[0-9]+$/) return value + 0
+            if (value !~ /^0[xX][0-9a-fA-F]+$/) { invalid = 1; return 0 }
+            for (i = 3; i <= length(value); i++) {
+                digit = index("0123456789abcdef", tolower(substr(value, i, 1))) - 1
+                n = 16 * n + digit
+            }
+            return n
+        }
+        function append(src, dst) {
+            if (entries != "") entries = entries ","
+            entries = entries sprintf("{\"HIDKeyboardModifierMappingSrc\":%.0f,\"HIDKeyboardModifierMappingDst\":%.0f}", src, dst)
+        }
+        BEGIN {
+            RS = "}"
+            n = split(owned, o, ",")
+            for (i = 1; i <= n; i++) if (o[i] != "") drop[o[i]] = 1
+            n = split(want, w, ",")
+            for (i = 1; i <= n; i++) {
+                if (split(w[i], p, ":") != 2) continue
+                drop[p[1]] = 1
+                wants[++nw] = w[i]
+            }
+        }
+        {
+            n = split($0, fields, /[[:space:]=;{}(),]+/)
+            have_src = have_dst = 0
+            for (i = 1; i <= n; i++) {
+                if (fields[i] == "HIDKeyboardModifierMappingSrc") {
+                    src = number(fields[++i])
+                    have_src++
+                } else if (fields[i] == "HIDKeyboardModifierMappingDst") {
+                    dst = number(fields[++i])
+                    have_dst++
+                } else if (fields[i] != "" && fields[i] != "null" && fields[i] != "UserKeyMapping") {
+                    invalid = 1
+                }
+            }
+            if (!have_src && !have_dst) next
+            if (have_src != 1 || have_dst != 1) { invalid = 1; next }
+            if (!(sprintf("%.0f", src) in drop)) append(src, dst)
+        }
+        END {
+            if (invalid) exit 1
+            for (i = 1; i <= nw; i++) {
+                split(wants[i], p, ":")
+                append(p[1], p[2])
+            }
+            printf "{\"UserKeyMapping\":[%s]}\n", entries
+        }
+    ') || return 1
+    /usr/bin/hidutil property --set "$plan" >/dev/null 2>&1 || return 1
+    key_remap_owned=$(printf '%s\n' "$1" | tr ',' '\n' | sed -n 's/^\([0-9][0-9]*\):[0-9][0-9]*$/\1/p' | tr '\n' ',')
+    key_remap_applied="$1"
+}
+
+sync_key_remap() {
+    case "$1" in
+        *'"key_remap"'*) ;;
+        *) return 0 ;;
+    esac
+    wanted_remap=$(printf '%s\n' "$1" | sed -n 's/.*"key_remap"[[:space:]]*:[[:space:]]*"\([0-9:,]*\)".*/\1/p')
+    if [ -n "$key_remap_synced" ] && [ "$wanted_remap" = "$key_remap_applied" ]; then
+        return 0
+    fi
+    if [ -z "$wanted_remap" ] && [ -z "$key_remap_owned" ]; then
+        key_remap_applied=""
+        key_remap_synced=1
+        return 0
+    fi
+    apply_key_remap "$wanted_remap" && key_remap_synced=1
+}
+
+clear_key_remap() {
+    [ -n "$key_remap_owned" ] || return 0
+    apply_key_remap "" || true
 }
 
 cleanup() {
@@ -69,6 +173,8 @@ cleanup() {
         kill "$CLIPBOARD_PID" 2>/dev/null || true
     fi
     stop_window_reporter
+    stop_scroll_relay
+    clear_key_remap
     if [ -n "${SHARE_PROBE_PID:-}" ]; then
         kill "$SHARE_PROBE_PID" 2>/dev/null || true
     fi

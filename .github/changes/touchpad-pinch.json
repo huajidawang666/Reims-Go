@@ -1,0 +1,7 @@
+{
+  "group": "new",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "启用实验性触控板手势后，Windows 客户端会向 macOS 转发双指捏合或张开动作，普通双指滚动仍沿用原有路径。",
+  "en": "With experimental touchpad gestures enabled, the Windows client forwards two-finger pinches and spreads to macOS while keeping the existing scrolling path."
+}

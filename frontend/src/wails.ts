@@ -17,7 +17,7 @@ import {
 import type {
   ActiveThemePayload, AppState, AutoInstallerProviderView, AutoInstallStartRequest, AutoInstallStatus, CachedInstaller, CreatePlan, CreatePlanRequest, DataRootChoice, DiagnosticsExportResult, DriverSummary,
   LogEntry, MarketBrowseResult, PluginInfo, PluginUIContributions, ProvisionRequest, RemoteRuntime,
-  ScanReport, Task, VMActivityEvent, VMActivityQuery, VMAffinityStatus, VMAffinityUpdate, VMInfo, VMNetworkSettings, VMNetworkPlan,
+  ScanReport, Task, USBDeviceList, VMActivityEvent, VMActivityQuery, VMAffinityStatus, VMAffinityUpdate, VMInfo, VMNetworkSettings, VMNetworkPlan,
 } from './types'
 
 type AnyFn = (...args: never[]) => unknown
@@ -151,6 +151,11 @@ export const api = {
   ExportDiagnostics: boundGo.ExportDiagnostics as (driverID: string, name: string) => Promise<DiagnosticsExportResult>,
   GetVMNetworkSettings: boundGo.GetVMNetworkSettings as (name: string) => Promise<VMNetworkSettings>,
   GetVMNetworkPlan: boundGo.GetVMNetworkPlan as (name: string, mode: string, uplink: string) => Promise<VMNetworkPlan>,
+  ListUSBDevices: boundGo.ListUSBDevices as (driverID: string, name: string) => Promise<USBDeviceList>,
+  AttachUSBDevice: boundGo.AttachUSBDevice,
+  ReleaseUSBDevice: boundGo.ReleaseUSBDevice,
+  InstallUsbDk: boundGo.InstallUsbDk,
+  UninstallUsbDk: boundGo.UninstallUsbDk,
 	ListNetworkAdapters: boundGo.ListNetworkAdapters as () => Promise<VMNetworkSettings['adapters']>,
   ApplyARMNetwork: boundGo.ApplyARMNetwork,
   ApplyVMNetwork: boundGo.ApplyVMNetwork as (name: string, mode: string, uplink: string) => Promise<VMNetworkSettings>,
@@ -239,6 +244,7 @@ export interface ElevationPrompt {
 export const DROP_NETWORK_VOLUMES_DENIED = 'Network Volumes permission denied'
 
 export const events = {
+  onUsbDkProgress: (cb: (p: { done?: number; total?: number; applying?: boolean }) => void) => eventsOn('reims:usbdk-progress', cb),
   onHostDrop: (cb: (payload: { vm: string; drop_id: string; delivered: string[]; skipped?: string[]; mode: string }) => void) => eventsOn('reims:host-drop', cb),
   onHostDropAck: (cb: (payload: { vm: string; drop_id: string; status: string; target_kind?: string; target_label?: string; placed_names?: string[]; error?: string }) => void) => eventsOn('reims:host-drop-ack', cb),
   onTask: (cb: (task: Task) => void) => eventsOn('reims:task', cb),

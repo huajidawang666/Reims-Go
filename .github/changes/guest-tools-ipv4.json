@@ -1,0 +1,7 @@
+{
+  "group": "fixes",
+  "order": 0,
+  "authors": ["huajidawang666"],
+  "zh": "Guest Tools 与触控板接收服务通过 IPv4 直连管理地址，避免桥接模式下地址解析超时中断剪贴板和手势。已有虚拟机需更新 Guest Tools 和接收服务，系统代理与 DNS 设置保持不变。",
+  "en": "Guest Tools and the trackpad receiver use direct IPv4 requests to the management address to avoid resolution timeouts in bridged mode. Existing VMs need a Guest Tools and receiver update. System proxy and DNS settings are unchanged."
+}

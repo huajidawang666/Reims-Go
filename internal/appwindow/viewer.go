@@ -25,6 +25,7 @@ const (
 	ViewerMouseMove
 	ViewerMouseButton
 	ViewerMouseWheel
+	ViewerMouseHWheel
 	ViewerKey
 )
 

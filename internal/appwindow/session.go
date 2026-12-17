@@ -49,6 +49,10 @@ type SessionOptions struct {
 	Console          Console
 	PrepareClipboard func(context.Context) (func(), error)
 	OnClipboardError func(error)
+	// GuestScroll relays a precise scroll in macOS points (positive = up or
+	// left) through Guest Tools. It returns false when the relay cannot take
+	// it, and the event falls back to QMP. Nil disables the relay route.
+	GuestScroll func(dx, dy int) bool
 }
 
 type frameMapping struct {
@@ -372,7 +376,7 @@ func (s *session) forwardInput(ctx context.Context, queue *inputQueue) (result e
 	checkWindow := time.NewTicker(500 * time.Millisecond)
 	defer checkWindow.Stop()
 	var missingSince time.Time
-	var wheel int
+	var wheel wheelState
 	for {
 		select {
 		case <-ctx.Done():
@@ -385,7 +389,7 @@ func (s *session) forwardInput(ctx context.Context, queue *inputQueue) (result e
 				if err := release(frameTimeout); err != nil {
 					return fmt.Errorf("release app window input: %w", err)
 				}
-				wheel = 0
+				wheel = wheelState{}
 			} else if time.Since(missingSince) > 4*time.Second {
 				return ErrNoWindow
 			}
@@ -396,7 +400,7 @@ func (s *session) forwardInput(ctx context.Context, queue *inputQueue) (result e
 				if err := release(frameTimeout); err != nil {
 					return fmt.Errorf("release app window input: %w", err)
 				}
-				wheel = 0
+				wheel = wheelState{}
 				continue
 			}
 			mapping, active := s.eventMapping(event)
@@ -450,7 +454,7 @@ func isPaste(event ViewerEvent, keys map[string]bool) bool {
 		!keys["v"] && (keys["meta_l"] || keys["meta_r"])
 }
 
-func (s *session) forwardEvent(ctx context.Context, event ViewerEvent, m frameMapping, active bool, keys, buttons map[string]bool, wheel *int) error {
+func (s *session) forwardEvent(ctx context.Context, event ViewerEvent, m frameMapping, active bool, keys, buttons map[string]bool, wheel *wheelState) error {
 	if event.Kind == ViewerKey {
 		key := qmp.QKeyCode(event.VirtualKey)
 		if key == "" || event.Down == keys[key] || (!active && event.Down) {
@@ -495,18 +499,9 @@ func (s *session) forwardEvent(ctx context.Context, event ViewerEvent, m frameMa
 			delete(buttons, button)
 		}
 		return err
-	case ViewerMouseWheel:
+	case ViewerMouseWheel, ViewerMouseHWheel:
 		if positioned {
-			*wheel += event.Delta
-			steps := *wheel / 120
-			*wheel %= 120
-			if steps == 0 {
-				return nil
-			}
-			if err := s.Console.MouseMove(ctx, s.VMDir, x, y, m.screen.X, m.screen.Y); err != nil {
-				return err
-			}
-			return s.Console.MouseScroll(ctx, s.VMDir, -steps, false)
+			return s.scroll(ctx, wheel, event, x, y, m.screen.X, m.screen.Y)
 		}
 	}
 	return nil

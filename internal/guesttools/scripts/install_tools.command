@@ -45,6 +45,9 @@ fi
 if [ -f "$SRC/active-window-reporter.js" ]; then
     cp "$SRC/active-window-reporter.js" "$APP_DIR/active-window-reporter.js"
 fi
+if [ -f "$SRC/scroll-relay.js" ]; then
+    cp "$SRC/scroll-relay.js" "$APP_DIR/scroll-relay.js"
+fi
 chmod 600 "$APP_DIR/config"
 chmod 755 "$APP_DIR/guest-tools.sh"
 [ -e "$HOME/Desktop/ReimsShare" ] || ln -s "$SHARE_SYNC" "$HOME/Desktop/ReimsShare" 2>/dev/null || true
@@ -89,7 +92,7 @@ launchctl bootstrap "gui/$uid" "$PLIST" 2>/dev/null || launchctl load -w "$PLIST
 
 # Verify host bridge connectivity immediately.
 . "$APP_DIR/config"
-if curl -fsS -m 5 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/ping" >/dev/null 2>&1; then
+if curl -q -4 --noproxy '10.0.2.2' -fsS -m 5 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/ping" >/dev/null 2>&1; then
     echo "Reims Guest Tools installed and connected!"
     echo "Clipboard: UTF-8 text + PNG screenshots (two-way)"
     echo "Shared folder: ~/Desktop/ReimsShare (WebDAV live mount, auto-fallback to sync)"
@@ -98,6 +101,14 @@ else
     echo "Reims Guest Tools installed (waiting for Windows host bridge at $REIMS_HOST_URL)..."
 fi
 __REIMS_TIMEZONE_SELECTION__
+if [ -t 0 ] && [ -f "$SRC/Apply-Trackpad.command" ]; then
+    printf 'Install or update the optional trackpad receiver with sudo? [y/N] '
+    if read -r answer; then
+        case "$answer" in
+            y|Y|yes|YES) /bin/bash "$SRC/Apply-Trackpad.command" || echo "Receiver unavailable. Retry after a cold boot with gestures enabled." >&2 ;;
+        esac
+    fi
+fi
 if [ -t 0 ]; then
     if tz=$(requested_timezone) && [ -n "$tz" ]; then
         printf 'Apply timezone %s and enable future sync with sudo? [y/N] ' "$tz"
