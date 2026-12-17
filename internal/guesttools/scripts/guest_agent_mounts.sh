@@ -52,7 +52,7 @@ discard_share_probe() {
 }
 
 share_host_reachable() {
-    curl -fsS -m 3 -o /dev/null -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null
+    curl -q -4 --noproxy '10.0.2.2' -fsS -m 3 -o /dev/null -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null
 }
 
 ensure_webdav_mount() {
@@ -285,7 +285,7 @@ sync_folder_mounts() {
         done
         [ -f "$folder_state" ] || return 0
     fi
-    folders_response=$(curl -sS --max-time 8 -H "Authorization: Bearer $REIMS_TOKEN" \
+    folders_response=$(curl -q -4 --noproxy '10.0.2.2' -sS --max-time 8 -H "Authorization: Bearer $REIMS_TOKEN" \
         -w '\n%{http_code}' "$REIMS_HOST_URL/v1/folders") || return 0
     folders_newline='
 '
@@ -384,7 +384,7 @@ sync_scroll_relay() {
 
 apply_host_config() {
     [ -n "$REIMS_HOST_URL" ] && [ -n "$REIMS_TOKEN" ] || return 0
-    cfg_json=$(curl -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null || true)
+    cfg_json=$(curl -q -4 --noproxy '10.0.2.2' -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null || true)
     sync_window_reporter "$cfg_json"
     sync_scroll_relay "$cfg_json"
     [ -n "$cfg_json" ] || return 0
@@ -460,7 +460,7 @@ report_status() {
         fi
     fi
     timezone_applied=$(current_timezone)
-    if curl -fsS -m "${1:-3}" -X POST \
+    if curl -q -4 --noproxy '10.0.2.2' -fsS -m "${1:-3}" -X POST \
         -H "Authorization: Bearer $REIMS_TOKEN" \
         -H "Content-Type: application/json" \
         -d "{\"mount_mode\":\"$mount_mode\",\"sleep_active\":$sleep_active,\"agent_version\":__REIMS_AGENT_VERSION__,\"timezone_applied\":\"$timezone_applied\",\"timezone_helper_ready\":$timezone_helper_ready,\"timezone_error\":\"$timezone_error\",\"host_dns_active\":$host_dns_active,\"host_dns_config_stale\":$host_dns_config_stale,\"drop_mount_denied\":$drop_mount_denied}" \

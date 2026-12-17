@@ -108,7 +108,7 @@ config_timezone() (
 
 const guestTimezoneSelection = guestTimezoneConfig + `
 requested_timezone() (
-    cfg=$(/usr/bin/curl -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null) || return 1
+    cfg=$(/usr/bin/curl -q -4 --noproxy '10.0.2.2' -fsS -m 3 -H "Authorization: Bearer $REIMS_TOKEN" "$REIMS_HOST_URL/v1/config" 2>/dev/null) || return 1
     config_timezone "$cfg"
 )
 `

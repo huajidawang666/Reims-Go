@@ -33,7 +33,7 @@ function launchCurl(args, config) {
     const input = $.NSPipe.pipe
     const output = $.NSPipe.pipe
     task.launchPath = '/usr/bin/curl'
-    task.arguments = $(['-q', '--noproxy', '*'].concat(args, ['-K', '-']))
+    task.arguments = $(['-q', '-4', '--noproxy', '*'].concat(args, ['-K', '-']))
     task.standardInput = input
     task.standardOutput = output
     task.standardError = $.NSFileHandle.fileHandleWithNullDevice

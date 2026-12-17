@@ -162,7 +162,7 @@ function postToHost(url, body) {
     const task = $.NSTask.alloc.init
     const input = $.NSPipe.pipe
     task.launchPath = '/usr/bin/curl'
-    task.arguments = $(['-fsS', '-m', '10', '-X', 'POST', '-K', '-'])
+    task.arguments = $(['-q', '-4', '--noproxy', '10.0.2.2', '-fsS', '-m', '10', '-X', 'POST', '-K', '-'])
     task.standardInput = input
     task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice
     task.launch
